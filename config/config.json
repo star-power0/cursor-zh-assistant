@@ -1,0 +1,20 @@
+{
+  "cursorPath": "",
+  "debugPort": 39228,
+  "autoLaunchCursor": true,
+  "autoInject": true,
+  "preserveTerms": [
+    "Cursor",
+    "Agent",
+    "Agents",
+    "Composer",
+    "Chat",
+    "MCP",
+    "Tab",
+    "Claude",
+    "GPT",
+    "Gemini",
+    "GitHub",
+    "VS Code"
+  ]
+}

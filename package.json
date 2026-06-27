@@ -1,0 +1,84 @@
+{
+  "name": "cursor-zh-assistant",
+  "version": "0.1.0",
+  "description": "Cursor 中文助手：启动真实 Cursor 并注入固定 UI 汉化映射",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "node scripts/start.js",
+    "check": "node src/check.js",
+    "inject": "node src/inject-once.js",
+    "collect": "node src/collect-untranslated.js",
+    "collect:settings": "node src/collect-settings.js",
+    "verify:settings-detail": "node src/verify-settings-detail.js",
+    "verify:menus": "node src/verify-menus.js",
+    "report:unknown": "node src/report-unknown-english.js",
+    "scan:customize": "node -e \"require('./src/customize-scan').scanCustomizePages().then(r=>console.log(JSON.stringify({total:r.total,pageCount:r.pageCount},null,2))).catch(e=>{console.error(e.stack||e.message);process.exit(1)})\"",
+    "dist": "electron-builder --win nsis portable",
+    "dist:dir": "electron-builder --dir",
+    "postinstall": "electron-builder install-app-deps"
+  },
+  "keywords": [
+    "cursor",
+    "electron",
+    "localization"
+  ],
+  "author": "huang",
+  "license": "MIT",
+  "private": true,
+  "dependencies": {
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "electron": "^39.2.7",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "com.huang.cursorzhassistant",
+    "productName": "Cursor 中文助手",
+    "artifactName": "${name}-${version}-${arch}-${target}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "scripts/**/*",
+      "config/**/*",
+      "assets/**/*",
+      "package.json",
+      "LICENSE",
+      "README.md",
+      "CHANGELOG.md"
+    ],
+    "extraMetadata": {
+      "main": "src/main.js"
+    },
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/cursor-zh-assistant-icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "artifactName": "cursor-zh-assistant-setup-v${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "cursor-zh-assistant-portable-v${version}.${ext}"
+    }
+  }
+}

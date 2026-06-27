@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cursor 中文助手</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+      --bg: #f4f7fb;
+      --panel: rgba(255, 255, 255, 0.94);
+      --panel-strong: rgba(255, 255, 255, 0.98);
+      --panel-border: rgba(202, 213, 232, 0.88);
+      --text: #122033;
+      --muted: #58667d;
+      --blue: #2563eb;
+      --blue-deep: #1d4ed8;
+      --blue-soft: #eaf1ff;
+      --gold: #f59e0b;
+      --gold-soft: #fff5dc;
+      --green-soft: #ecfdf3;
+      --green-text: #196c44;
+      --shadow: 0 18px 48px rgba(18, 32, 51, 0.08);
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.09), transparent 28%),
+        radial-gradient(circle at top right, rgba(59, 130, 246, 0.08), transparent 24%),
+        var(--bg);
+      color: var(--text);
+    }
+
+    button, input, textarea { font: inherit; }
+
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 32px;
+    }
+
+    .shell {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(14px);
+    }
+
+    .hero {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 30px 32px 24px;
+      border-bottom: 1px solid rgba(216, 225, 240, 0.9);
+      background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(247,250,255,0.92));
+    }
+
+    .hero-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue-deep);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .badge-success {
+      background: var(--green-soft);
+      color: var(--green-text);
+    }
+
+    h1 {
+      margin: 18px 0 10px;
+      font-size: 38px;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .lead {
+      margin: 0;
+      max-width: 760px;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.85;
+    }
+
+    .hero-side {
+      width: 270px;
+      flex: none;
+      padding: 18px 18px 16px;
+      border: 1px solid rgba(218, 227, 241, 0.92);
+      border-radius: 20px;
+      background: rgba(248, 251, 255, 0.92);
+    }
+
+    .hero-side h2 {
+      margin: 0 0 10px;
+      font-size: 18px;
+    }
+
+    .hero-side p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.75;
+      font-size: 15px;
+    }
+
+    .hero-side strong {
+      color: #26354b;
+    }
+
+    .content {
+      padding: 24px 32px 32px;
+      display: grid;
+      gap: 20px;
+    }
+
+    .panel {
+      border: 1px solid rgba(216, 225, 240, 0.95);
+      border-radius: var(--radius-xl);
+      background: rgba(255, 255, 255, 0.94);
+      padding: 22px;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    .panel-desc {
+      margin: 6px 0 0;
+      color: var(--muted);
+      line-height: 1.75;
+      font-size: 15px;
+    }
+
+    .hint {
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: #f6f9ff;
+      color: #4c5c78;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .actions-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .scan-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 18px;
+      padding: 18px 18px 16px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform .14s ease, box-shadow .14s ease, background .14s ease, border-color .14s ease;
+      min-height: 104px;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 24px rgba(37, 99, 235, 0.12);
+    }
+
+    button:active { transform: translateY(0); }
+
+    .action-primary {
+      background: linear-gradient(180deg, #2e6cf4, #1f57d6);
+      color: #fff;
+    }
+
+    .action-secondary {
+      background: #edf3ff;
+      color: #173782;
+    }
+
+    .action-outline {
+      background: #fff;
+      color: #163d8f;
+      border: 1.5px solid rgba(37, 99, 235, 0.28);
+    }
+
+    .action-warm {
+      background: #fff;
+      color: #8a5b00;
+      border: 1.5px solid rgba(245, 158, 11, 0.55);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.8);
+    }
+
+    .action-plain {
+      min-height: auto;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(212, 223, 239, 0.9);
+      background: rgba(249, 251, 255, 0.95);
+      color: #30425b;
+      box-shadow: none;
+    }
+
+    .action-title {
+      display: block;
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .action-copy {
+      display: block;
+      font-size: 14px;
+      line-height: 1.65;
+      opacity: 0.92;
+    }
+
+    .aux-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 18px;
+    }
+
+    .meta-item {
+      min-width: 0;
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: #f8fbff;
+      border: 1px solid rgba(222, 231, 243, 0.95);
+    }
+
+    .meta-label {
+      display: block;
+      margin-bottom: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #314156;
+    }
+
+    .meta-value,
+    code {
+      display: block;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      font-family: "Cascadia Code", "Consolas", monospace;
+      font-size: 14px;
+      line-height: 1.7;
+      color: #183256;
+      background: rgba(236, 242, 250, 0.92);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+
+    .status-line {
+      display: grid;
+      gap: 14px;
+    }
+
+    .status-card {
+      padding: 18px 20px;
+      border-radius: 18px;
+      border: 1px solid rgba(220, 229, 241, 0.95);
+      background: linear-gradient(180deg, rgba(250,252,255,0.96), rgba(244,248,255,0.96));
+    }
+
+    .status-card strong {
+      display: block;
+      margin-bottom: 10px;
+      font-size: 15px;
+      color: #28374c;
+    }
+
+    .status-copy {
+      font-size: 18px;
+      line-height: 1.75;
+      color: #10233f;
+    }
+
+    .warn {
+      color: #9a5b00;
+      background: var(--gold-soft);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 14px;
+      padding: 12px 14px;
+      line-height: 1.7;
+    }
+
+    .footnote {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.8;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      background: rgba(10, 20, 35, 0.42);
+      backdrop-filter: blur(10px);
+      z-index: 50;
+    }
+
+    .overlay.show { display: flex; }
+
+    .modal {
+      width: min(860px, 100%);
+      max-height: min(90vh, 920px);
+      overflow: auto;
+      border-radius: 28px;
+      background: var(--panel-strong);
+      border: 1px solid rgba(220, 228, 241, 0.95);
+      box-shadow: 0 22px 64px rgba(13, 24, 38, 0.22);
+      padding: 28px;
+    }
+
+    .modal h2 {
+      margin: 0 0 10px;
+      font-size: 30px;
+    }
+
+    .modal h3 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      color: #223248;
+    }
+
+    .modal p,
+    .modal li {
+      color: var(--muted);
+      line-height: 1.85;
+      font-size: 16px;
+    }
+
+    .modal ul,
+    .modal ol {
+      margin: 10px 0 0;
+      padding-left: 22px;
+    }
+
+    .modal section + section {
+      margin-top: 22px;
+      padding-top: 22px;
+      border-top: 1px solid rgba(222, 231, 243, 0.92);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .modal-btn {
+      min-height: auto;
+      padding: 14px 18px;
+      border-radius: 14px;
+      font-weight: 700;
+      box-shadow: none;
+    }
+
+    .modal-btn.primary {
+      background: linear-gradient(180deg, #2e6cf4, #1f57d6);
+      color: white;
+    }
+
+    .modal-btn.secondary {
+      background: #edf3ff;
+      color: #173782;
+    }
+
+    .steps {
+      display: grid;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .step {
+      padding: 16px 18px;
+      border-radius: 16px;
+      background: #f8fbff;
+      border: 1px solid rgba(220, 229, 241, 0.95);
+    }
+
+    .step strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 16px;
+      color: #21334a;
+    }
+
+    @media (max-width: 900px) {
+      .hero { flex-direction: column; }
+      .hero-side { width: 100%; }
+      .actions-grid,
+      .scan-grid,
+      .meta-grid { grid-template-columns: 1fr; }
+      .app { padding: 18px; }
+      .hero,
+      .content { padding-left: 20px; padding-right: 20px; }
+      h1 { font-size: 32px; }
+      .overlay { padding: 14px; }
+      .modal { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="shell">
+      <header class="hero">
+        <div class="hero-main">
+          <div class="badge-row">
+            <div class="badge">本地注入 · 不改 Cursor 核心文件</div>
+            <div class="badge badge-success" id="readyBadge">首次使用待完成</div>
+          </div>
+          <h1>Cursor 中文助手</h1>
+          <p class="lead">启动真实 Cursor，并通过本地调试端口注入固定 UI 中文映射。默认不翻译 AI 输出、输入框、代码区和终端，适合持续迭代词库、回归扫描和日常自用。</p>
+        </div>
+        <aside class="hero-side">
+          <h2>本轮产品化重点</h2>
+          <p><strong>先把上手体验做完整。</strong> 当前版本已补齐 Settings 与 Customize 巡检链路，下一步重点是首次引导、用户协议、可执行打包和发布资料。</p>
+        </aside>
+      </header>
+
+      <section class="content">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">运行操作</h2>
+              <p class="panel-desc">负责启动真实 Cursor 和重复注入中文映射。注入前后不改安装目录，不污染核心资源。</p>
+            </div>
+            <span class="hint">启动链路</span>
+          </div>
+          <div class="actions-grid">
+            <button class="action-primary" id="launch">
+              <span class="action-title">启动 Cursor</span>
+              <span class="action-copy">使用本地调试端口启动真实 Cursor，准备自动注入。</span>
+            </button>
+            <button class="action-secondary" id="inject">
+              <span class="action-title">重新注入中文</span>
+              <span class="action-copy">对当前已打开窗口刷新词库，适合升级词条后立即回看效果。</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">巡检与导出</h2>
+              <p class="panel-desc">把零散能力统一成三类报告：当前页漏翻、Customize 全页、Settings 全页，方便开发巡检和升级回归。</p>
+            </div>
+            <span class="hint">报告链路</span>
+          </div>
+          <div class="scan-grid">
+            <button class="action-warm" id="collect">
+              <span class="action-title">导出当前页未翻英文</span>
+              <span class="action-copy">只扫描当前显示页，输出未知英文 JSON，适合补词前快速定位。</span>
+            </button>
+            <button class="action-outline" id="scanCustomize">
+              <span class="action-title">扫描 Customize 全页</span>
+              <span class="action-copy">自动切换插件、MCP、技能、规则、命令、钩子并生成 JSON / Markdown 双报告。</span>
+            </button>
+            <button class="action-outline" id="scanSettings">
+              <span class="action-title">扫描 Settings 全页</span>
+              <span class="action-copy">逐页巡检 16 个 Settings 分区，输出全页剩余英文报告，适合回归验证。</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">首次使用与说明</h2>
+              <p class="panel-desc">把上手指引、协议说明和本地状态文件集中展示，后面打包成 exe 时也能让新用户一眼看明白。</p>
+            </div>
+            <span class="hint">产品体验</span>
+          </div>
+          <div class="meta-grid">
+            <div class="meta-item">
+              <span class="meta-label">协议状态</span>
+              <div class="meta-value" id="agreementState">读取中</div>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">引导状态</span>
+              <div class="meta-value" id="onboardingState">读取中</div>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">本地状态文件</span>
+              <code id="stateFilePath">读取中</code>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">帮助入口</span>
+              <div class="aux-actions">
+                <button class="action-plain" id="openOnboarding">查看使用教程</button>
+                <button class="action-plain" id="openAgreement">查看使用协议</button>
+                <button class="action-plain" id="resetOnboarding">重新显示首次引导</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">配置与报告</h2>
+              <p class="panel-desc">打包版默认使用用户目录下的运行时配置，不要求用户改仓库里的源码配置文件。</p>
+            </div>
+            <span class="hint">静态信息</span>
+          </div>
+          <div class="meta-grid">
+            <div class="meta-item">
+              <span class="meta-label">Cursor 路径</span>
+              <code id="cursorPath">读取中</code>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">调试端口</span>
+              <code id="port">读取中</code>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">运行时配置文件</span>
+              <code id="configFilePath">读取中</code>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">内置默认配置</span>
+              <code id="bundledConfigPath">读取中</code>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">报告目录</span>
+              <code>reports/</code>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">当前页报告</span>
+              <code>reports/unknown-english-report.json</code>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Customize 报告</span>
+              <code>reports/customize-report.json / .md</code>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Settings 报告</span>
+              <code>reports/settings-report.json / .md</code>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">当前状态</h2>
+              <p class="panel-desc">这里显示最近一次动作结果。先看状态，再决定是补词、回归，还是继续扫全页。</p>
+            </div>
+            <span class="hint">动态反馈</span>
+          </div>
+          <div class="status-line">
+            <div class="status-card">
+              <strong>最近动作</strong>
+              <div class="status-copy" id="lastInject">读取中</div>
+            </div>
+            <div id="errorWrap" class="warn">错误信息：<span id="error">无</span></div>
+          </div>
+        </section>
+
+        <p class="footnote">“导出当前页未翻英文”只扫当前可见页；“扫描 Customize 全页”与“扫描 Settings 全页”会自动切页生成双报告，更适合开发阶段巡检与升级后回归。首次协议、首次引导与运行时配置都只保存在本机用户目录。</p>
+      </section>
+    </section>
+  </main>
+
+  <div class="overlay" id="agreementOverlay">
+    <div class="modal">
+      <h2>使用协议与边界说明</h2>
+      <p>在继续之前，请确认你理解本工具的使用边界。它是一个本地桌面辅助工具，重点是帮助你把 Cursor 的固定 UI 文案注入为中文，不替换 Cursor 核心文件，也不碰安装目录资源。</p>
+
+      <section>
+        <h3>你将获得什么</h3>
+        <ul>
+          <li>启动真实 Cursor，并通过本地调试端口注入固定 UI 中文映射。</li>
+          <li>导出当前页未翻英文、扫描 Customize 全页、扫描 Settings 全页。</li>
+          <li>报告统一输出到本地 <code>reports/</code> 目录，方便补词和回归。</li>
+        </ul>
+      </section>
+
+      <section>
+        <h3>本工具不会做什么</h3>
+        <ul>
+          <li>不会修改 Cursor 核心文件或覆盖安装目录资源。</li>
+          <li>不会翻译 AI 输出、代码编辑区、终端、输入框正文。</li>
+          <li>不承诺覆盖 Cursor 所有英文文案，版本变化后仍需巡检补词。</li>
+        </ul>
+      </section>
+
+      <section>
+        <h3>继续使用即表示你同意</h3>
+        <ul>
+          <li>你会在本地使用并自行确认 Cursor 路径、调试端口与版本兼容性。</li>
+          <li>若 Cursor 版本更新导致界面结构变化，需要重新巡检与验证。</li>
+          <li>协议状态仅保存在当前电脑用户目录，可随时重新查看。</li>
+        </ul>
+      </section>
+
+      <div class="modal-actions">
+        <button class="modal-btn primary" id="acceptAgreement">我已理解并同意</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="onboardingOverlay">
+    <div class="modal">
+      <h2>首次使用教程</h2>
+      <p>第一次使用建议按下面顺序走一遍。整套流程设计目标是：先启动，再注入，再巡检，最后再决定补词或发布。</p>
+
+      <div class="steps">
+        <div class="step">
+          <strong>第一步：确认本地环境</strong>
+          <div>先看主界面的 Cursor 路径、调试端口与运行时配置文件位置。开源版和打包版默认都优先使用用户目录下的运行时配置。</div>
+        </div>
+        <div class="step">
+          <strong>第二步：启动真实 Cursor</strong>
+          <div>点击“启动 Cursor”，等待助手通过本地调试端口连接真实 Cursor。</div>
+        </div>
+        <div class="step">
+          <strong>第三步：重新注入中文</strong>
+          <div>若你刚补过词条或升级过 Cursor，点击“重新注入中文”刷新当前已打开窗口。</div>
+        </div>
+        <div class="step">
+          <strong>第四步：做巡检</strong>
+          <div>开发阶段优先使用“扫描 Customize 全页”和“扫描 Settings 全页”，升级后也用它们做回归。</div>
+        </div>
+        <div class="step">
+          <strong>第五步：补词与复查</strong>
+          <div>若仍有漏翻，用“导出当前页未翻英文”快速定位，然后继续补词再重扫。</div>
+        </div>
+      </div>
+
+      <section>
+        <h3>你之后还能从哪里找到这份教程</h3>
+        <p>主界面里已经保留了“查看使用教程”和“查看使用协议”入口。即使关闭首次引导，也能随时再打开。</p>
+      </section>
+
+      <div class="modal-actions">
+        <button class="modal-btn primary" id="completeOnboarding">开始使用</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const overlays = {
+      agreement: $('agreementOverlay'),
+      onboarding: $('onboardingOverlay')
+    };
+
+    function showOverlay(name) {
+      Object.values(overlays).forEach(el => el.classList.remove('show'));
+      if (overlays[name]) overlays[name].classList.add('show');
+    }
+
+    function hideOverlay(name) {
+      if (overlays[name]) overlays[name].classList.remove('show');
+    }
+
+    function renderAppState(appState = {}) {
+      const accepted = !!appState.acceptedAgreement;
+      const onboarded = !!appState.finishedOnboarding;
+      $('agreementState').textContent = accepted ? '已同意' : '未同意';
+      $('onboardingState').textContent = onboarded ? '已完成' : '未完成';
+      $('stateFilePath').textContent = appState.stateFilePath || '读取中';
+      $('readyBadge').textContent = accepted && onboarded ? '首次使用已完成' : '首次使用待完成';
+
+      if (!accepted) {
+        showOverlay('agreement');
+        return;
+      }
+      hideOverlay('agreement');
+      if (!onboarded) {
+        showOverlay('onboarding');
+        return;
+      }
+      hideOverlay('onboarding');
+    }
+
+    function render(status) {
+      $('lastInject').textContent = status.lastInject || '尚未注入';
+      const error = status.lastError || '无';
+      $('error').textContent = error;
+      $('errorWrap').style.display = error === '无' ? 'none' : 'block';
+      renderAppState(status.appState || {});
+    }
+
+    async function init() {
+      const [config, status] = await Promise.all([
+        window.assistant.getConfig(),
+        window.assistant.getStatus()
+      ]);
+      $('cursorPath').textContent = config.cursorPath || '未探测到 Cursor.exe，请先修改运行时配置';
+      $('port').textContent = config.debugPort;
+      $('configFilePath').textContent = config.configFilePath || '读取中';
+      $('bundledConfigPath').textContent = config.bundledConfigPath || '读取中';
+      render(status);
+    }
+
+    $('launch').addEventListener('click', () => window.assistant.launchCursor().catch(console.error));
+    $('inject').addEventListener('click', () => window.assistant.inject().catch(console.error));
+    $('collect').addEventListener('click', () => window.assistant.collectUnknownEnglish().catch(console.error));
+    $('scanCustomize').addEventListener('click', () => window.assistant.scanCustomize().catch(console.error));
+    $('scanSettings').addEventListener('click', () => window.assistant.scanSettings().catch(console.error));
+
+    $('openOnboarding').addEventListener('click', () => showOverlay('onboarding'));
+    $('openAgreement').addEventListener('click', () => showOverlay('agreement'));
+    $('resetOnboarding').addEventListener('click', async () => {
+      const state = await window.assistant.resetOnboarding();
+      renderAppState(state);
+      showOverlay('onboarding');
+    });
+
+    $('acceptAgreement').addEventListener('click', async () => {
+      const state = await window.assistant.acceptAgreement();
+      renderAppState(state);
+    });
+
+    $('completeOnboarding').addEventListener('click', async () => {
+      const state = await window.assistant.completeOnboarding();
+      renderAppState(state);
+    });
+
+    window.assistant.onStatus(render);
+    init();
+  </script>
+</body>
+</html>

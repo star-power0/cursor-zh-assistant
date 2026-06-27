@@ -1,0 +1,78 @@
+# Changelog
+
+## 2026-06-28
+
+- 新增 `src/app-state.js`，为桌面助手增加本地状态层，使用 `app.getPath('userData')/app-state.json` 保存协议确认与首次引导完成状态，不再把此类状态写入源码目录。
+- 主进程新增 `get-app-state`、`accept-agreement`、`complete-onboarding`、`reset-onboarding` IPC，并把协议/引导状态并入助手实时状态回传，给后续打包版保留稳定入口。
+- 精修助手产品界面：增加“首次使用与说明”区块，把教程、协议、本地状态文件位置集中展示，增强主界面的产品完整度。
+- 新增首次启动使用协议弹层，明确“本地注入、不改 Cursor 核心文件、不翻译 AI 输出 / 代码 / 终端”等边界说明。
+- 新增首次使用教程弹层，补齐首次启动后的上手路径说明，并支持在主界面中随时重新查看教程与协议。
+- `README.md` 重写为发布态结构，补齐安装版/便携版说明、首次使用流程、报告出口、开发命令和发布边界。
+- `package.json` 升级到 `0.1.0`，接入 `electron-builder`，新增 `npm run dist` / `npm run dist:dir`，并配置 Windows 安装版 NSIS 与便携版 portable 双产物。
+- 打包资源统一使用 `assets/cursor-zh-assistant-icon.ico`，补齐应用图标、产物命名和 `dist/` 输出目录配置。
+- 已验证：`npm run check` 通过，配置文件、翻译表、Cursor 路径、调试端口与依赖检查全部为 `ok`。
+- 已验证：`npm run dist` 成功产出 `dist/cursor-zh-assistant-setup-v0.1.0.exe` 与 `dist/cursor-zh-assistant-portable-v0.1.0.exe`。
+
+## 2026-06-28
+
+- 新增 `src/settings-scan.js`，把 Settings 全页巡检抽成可复用模块，统一输出 `reports/settings-report.json` 与 `reports/settings-report.md`。
+- 保留 `npm run collect:settings` 命令，但改为复用 `src/settings-scan.js`，避免 CLI 脚本与桌面助手各自维护一套 Settings 巡检逻辑。
+- 助手主进程新增 `scanSettings()` 与 `scan-settings` IPC，统一当前页导出 / Customize 全页 / Settings 全页三类巡检入口的调用口径。
+- `preload.js` 新增 `scanSettings()` 暴露，助手窗口可直接触发 Settings 全页巡检。
+- 重画助手首页结构：将运行操作、巡检与导出、配置与报告、当前状态拆成四个信息区块，补齐 Settings 报告展示位并统一按钮与状态层级。
+- 新增极简工具感图标资源 `assets/cursor-zh-assistant-icon.png` / `.ico`，并接入窗口图标与托盘图标加载逻辑，修复原先托盘空白图标问题。
+- 修复 Settings 巡检入口健壮性：兼容从 `aria-label="设置"` 识别入口，找不到正文按钮时自动回退到更稳的入口匹配。
+- 修复 Settings 巡检导航匹配：补齐“智能体”中文标签，16 个 Settings 分区均可点击扫描。
+- 修复 Customize 巡检入口恢复能力：若当前停留在 Settings 侧栏，先识别“关闭设置 / 返回”退出，再回到主侧栏点击“自定义 / Customize”，保证 Settings 与 Customize 两条全页巡检链路都能从当前页面继续执行。
+- 已验证：执行 `npm run scan:customize`，7 个子页巡检可正常启动，结果 `pageCount: 7`、`total: 12`。
+- 已验证：执行 `npm run collect:settings`，Settings 16 页全部点击成功，漏翻 `total: 0`。
+- 已验证：更新后的 `src/settings-scan.js`、`src/collect-settings.js`、`src/customize-scan.js`、`src/preload.js`、`src/main.js` 语法检查通过。
+
+## 2026-06-28
+
+- 补齐 Customize 页面当前可见英文词库，覆盖 Marketplace、搜索提示、空状态等文案。
+- 补齐 Customize「规则」Tab 卡片文案，覆盖 `Guide Agent with Rules` 及规则说明句。
+- 新增短语规则翻译层，统一处理 `Search/Browse/Open/Add/Create/Configure/Manage/No ... Yet`、`Go Back/Go Forward/Hide Sidebar/View options`、`Search ... for ...` 等 UI 句式，提高 Cursor 文案小幅变动后的耐受性。
+- 新增助手窗口“一键导出当前页未翻英文”与“扫描 Customize 全页”按钮。
+- 新增 `src/customize-scan.js` 与 `npm run scan:customize`，自动巡检插件、MCP、技能、子 Agent、规则、命令、钩子 7 个子页。
+- 巡检报告统一输出到 `reports/`，包含给机器继续补词用的 `customize-report.json` 与给人直接阅读的 `customize-report.md`。
+- 当前页未翻报告改为输出到 `reports/unknown-english-report.json`。
+- 收紧 Customize 巡检噪声过滤，排除拖拽无障碍提示、技能 slug、options 按钮和中英混排技能内容等非框架层 UI 噪声。
+- 已验证：执行 `npm run inject` 后重新运行 `npm run report:unknown`，当前可见页剩余英文 `total: 0`。
+- 已验证：执行 `npm run scan:customize`，Customize 7 个子页框架层 UI 剩余英文从 91 条收敛到 12 条；剩余项主要集中在 Skills 列表的技能名称/描述数据，不属于本轮框架层漏翻。
+
+## 2026-06-27
+
+- 修复 Settings 全页采集超时：`collect-settings.js` 改为逐页点击、短 CDP 调用、多步滚动采样，避免单次 `Runtime.evaluate` 超时。
+- 新增 `README.md`，说明运行时注入原理、非污染边界、使用方式、验证命令、轻量化方向和开源打包路线。
+- 新增 `.gitignore`，排除依赖、打包产物和采集输出。
+- 新增 MIT `LICENSE`，为后续开源做准备。
+- 补齐顶部菜单弹出项汉化，覆盖 `Open Folder`、`New Terminal`、`New Browser`、`Open Editor Window`、`Changes`、`Files`、`Terminal`、`Status Bar`、`Select All`、`View License` 等。
+- 新增 `src/verify-menus.js` 与 `npm run verify:menus`，逐个打开“文件/编辑/视图/帮助”菜单并检查弹出菜单可见英文。
+- 已验证：执行 `npm run verify:menus`，四个顶部菜单弹出项剩余英文 `total: 0`。
+- 修复 Settings 左侧独立 `Agents` 分组标题显示拥挤且未汉化的问题，左侧分组标题改为“智能体”，正文中的 Agent/Agents 术语仍按语境保留。
+- 补齐 Models / API Keys 区域文案，覆盖 OpenAI、Anthropic、Google AI Studio、Azure OpenAI、AWS Bedrock 的密钥说明、输入提示和字段名。
+- 修复 API Keys 区域链接文本先被局部翻译后导致整句半中半英的问题。
+- 修复 Settings 右侧详情页大量英文未翻译：注入器新增元素级整段翻译，处理 Cursor 将一句 UI 文案拆成多个 DOM 文本节点的情况。
+- 修复漏翻验收口径：采集器不再跳过“词库已有”的英文，改为检查页面上仍可见的英文，避免词库有但 DOM 未翻译时误报 `total: 0`。
+- 新增 `src/verify-settings-detail.js` 与 `npm run verify:settings-detail`，逐个点击 16 个 Settings 分类并只检查右侧详情页可见英文。
+- 修复 Settings 详情页验证脚本误点左侧滚动容器的问题，未实际点到具体分类不再算通过。
+- 修复 Hooks 页面切页后未自动翻译：注入器在点击、键盘和滚动后延迟刷新整页，覆盖 React 复用节点导致 MutationObserver 不触发新增节点的场景。
+- 补充 Hooks 页遗漏词条：`Execution Log`、`Clear log` 等，并统一 Hooks 页面展示为“钩子”。
+- 修复设置页导航采集：兼容已汉化导航文字，并点击最近的可点击父元素，保证 16 个 Settings 分页都能扫描。
+- 补充 Settings 页 126 条 UI 汉化映射，覆盖 Agents、Worktrees、Plugins、Rules/Skills/Subagents、Hooks、Indexing、Network、Beta 等页面。
+- 收紧漏翻采集过滤规则，排除价格、日期、代码示例、模型名、插件名、skill 标识和路径前缀等非 UI 文案噪声。
+- 已验证：执行 `npm run inject` 后重新运行 `npm run collect:settings`，Settings 16 页全部采集成功，漏翻 `total: 0`。
+
+## 2026-06-27
+
+- 修复 Electron 启动环境：新增 `scripts/start.js`，启动助手时清理 `ELECTRON_RUN_AS_NODE`，避免 Electron 被当作 Node 运行。
+- 修复助手启动 Cursor 时的环境继承问题：启动真实 `D:\cursor\Cursor.exe` 前清理 `ELECTRON_RUN_AS_NODE`。
+- 将 CDP 注入从手写 WebSocket 帧改为 `ws` 客户端，解决大脚本注入不稳定问题。
+- 新增 `src/check.js` 自检脚本，检查 Cursor 路径、调试端口、翻译表和依赖。
+- 新增 `src/inject-once.js`，支持对已打开且带调试端口的 Cursor 执行一次性注入。
+- 新增 `npm run inject` 命令，便于手动重新注入。
+- 优化 DOM 注入脚本：重复注入会刷新词表，不重复注册 MutationObserver。
+- 优化 DOM 注入脚本：输入框内容仍跳过，但允许翻译 `placeholder`、`title`、`aria-label`。
+- 补充 Settings / Tab / Models 页面常见 UI 文案映射。
+- 已验证：直接用 `D:\cursor\Cursor.exe --remote-debugging-port=39228 --remote-debugging-address=127.0.0.1` 启动 Cursor 后，执行 `npm run inject` 可成功注入 1 个窗口并显示中文 UI。
