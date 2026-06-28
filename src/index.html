@@ -557,6 +557,9 @@
             <div class="meta-item">
               <span class="meta-label">Cursor 路径</span>
               <code id="cursorPath">读取中</code>
+              <div class="aux-actions" style="margin-top:10px;">
+                <button class="action-plain" id="chooseCursorPath">选择 Cursor.exe</button>
+              </div>
             </div>
             <div class="meta-item">
               <span class="meta-label">调试端口</span>
@@ -569,6 +572,18 @@
             <div class="meta-item">
               <span class="meta-label">内置默认配置</span>
               <code id="bundledConfigPath">读取中</code>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">数据目录</span>
+              <code id="dataRoot">读取中</code>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">运行模式</span>
+              <div class="meta-value" id="runtimeMode">读取中</div>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">安装提示</span>
+              <div class="meta-value">安装版不要放进源码目录；便携版会把状态和配置放到 exe 同目录下的 <code>cursor-zh-assistant-data/</code>。</div>
             </div>
             <div class="meta-item">
               <span class="meta-label">报告目录</span>
@@ -606,7 +621,7 @@
           </div>
         </section>
 
-        <p class="footnote">“导出当前页未翻英文”只扫当前可见页；“扫描 Customize 全页”与“扫描 Settings 全页”会自动切页生成双报告，更适合开发阶段巡检与升级后回归。首次协议、首次引导与运行时配置都只保存在本机用户目录。</p>
+        <p class="footnote">“导出当前页未翻英文”只扫当前可见页；“扫描 Customize 全页”与“扫描 Settings 全页”会自动切页生成双报告，更适合开发阶段巡检与升级后回归。首次协议、首次引导与运行时配置都会保存在数据目录中：安装版默认走本机用户目录，便携版默认走 exe 同目录。</p>
       </section>
     </section>
   </main>
@@ -657,7 +672,7 @@
       <div class="steps">
         <div class="step">
           <strong>第一步：确认本地环境</strong>
-          <div>先看主界面的 Cursor 路径、调试端口与运行时配置文件位置。开源版和打包版默认都优先使用用户目录下的运行时配置。</div>
+          <div>先看主界面的 Cursor 路径、调试端口、运行时配置文件与数据目录位置。便携版默认把状态、配置与数据放进 exe 同目录的 <code>cursor-zh-assistant-data/</code>。</div>
         </div>
         <div class="step">
           <strong>第二步：启动真实 Cursor</strong>
@@ -738,10 +753,12 @@
         window.assistant.getConfig(),
         window.assistant.getStatus()
       ]);
-      $('cursorPath').textContent = config.cursorPath || '未探测到 Cursor.exe，请先修改运行时配置';
+      $('cursorPath').textContent = config.cursorPath || '未探测到 Cursor.exe，请点击“选择 Cursor.exe”手动指定';
       $('port').textContent = config.debugPort;
       $('configFilePath').textContent = config.configFilePath || '读取中';
       $('bundledConfigPath').textContent = config.bundledConfigPath || '读取中';
+      $('dataRoot').textContent = config.dataRoot || '读取中';
+      $('runtimeMode').textContent = config.isPortableRuntime ? '便携模式（数据跟随 exe）' : '安装模式（数据保存在用户目录）';
       render(status);
     }
 
@@ -750,6 +767,14 @@
     $('collect').addEventListener('click', () => window.assistant.collectUnknownEnglish().catch(console.error));
     $('scanCustomize').addEventListener('click', () => window.assistant.scanCustomize().catch(console.error));
     $('scanSettings').addEventListener('click', () => window.assistant.scanSettings().catch(console.error));
+    $('chooseCursorPath').addEventListener('click', async () => {
+      const config = await window.assistant.chooseCursorPath();
+      $('cursorPath').textContent = config.cursorPath || '未探测到 Cursor.exe，请点击“选择 Cursor.exe”手动指定';
+      $('configFilePath').textContent = config.configFilePath || '读取中';
+      $('bundledConfigPath').textContent = config.bundledConfigPath || '读取中';
+      $('dataRoot').textContent = config.dataRoot || '读取中';
+      $('runtimeMode').textContent = config.isPortableRuntime ? '便携模式（数据跟随 exe）' : '安装模式（数据保存在用户目录）';
+    });
 
     $('openOnboarding').addEventListener('click', () => showOverlay('onboarding'));
     $('openAgreement').addEventListener('click', () => showOverlay('agreement'));

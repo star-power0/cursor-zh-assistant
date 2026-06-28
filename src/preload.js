@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('assistant', {
   scanCustomize: () => ipcRenderer.invoke('scan-customize'),
   scanSettings: () => ipcRenderer.invoke('scan-settings'),
   getConfig: () => ipcRenderer.invoke('get-config'),
+  chooseCursorPath: () => ipcRenderer.invoke('choose-cursor-path'),
   getAppState: () => ipcRenderer.invoke('get-app-state'),
   acceptAgreement: () => ipcRenderer.invoke('accept-agreement'),
   completeOnboarding: () => ipcRenderer.invoke('complete-onboarding'),

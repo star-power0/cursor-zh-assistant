@@ -2,6 +2,17 @@
 
 ## 2026-06-28
 
+- 修复便携版数据目录：新增 portable 运行模式判断，便携版默认把 `config.json`、`app-state.json` 等运行时文件写入 exe 同目录下的 `cursor-zh-assistant-data/`，不再散落到 `AppData\\Roaming`。
+- 保留安装版使用用户目录数据的策略，区分“便携模式（数据跟随 exe）”与“安装模式（数据保存在用户目录）”。
+- 新增“选择 Cursor.exe”按钮，找不到路径时可直接在桌面助手中手动选择真实 `Cursor.exe`，不再强依赖自动探测。
+- 自动探测补充 portable 场景：额外检查 exe 同目录、当前工作目录等常见位置，提高自用环境的命中率。
+- 主界面新增“数据目录”“运行模式”“安装提示”展示，明确提示安装版不要放进源码目录，便携版会把状态和配置收进 `cursor-zh-assistant-data/`。
+- 首次使用教程同步更新数据目录说明，避免用户误以为打包版也必须改源码目录里的配置。
+- 已验证：`npm run check` 通过，运行时配置与 Cursor 路径探测逻辑可正常工作。
+- 已验证：`npm run dist` 成功产出 `dist/cursor-zh-assistant-setup-v0.1.1.exe` 与 `dist/cursor-zh-assistant-portable-v0.1.1.exe`。
+
+## 2026-06-28
+
 - 新增 `src/app-state.js`，为桌面助手增加本地状态层，使用 `app.getPath('userData')/app-state.json` 保存协议确认与首次引导完成状态，不再把此类状态写入源码目录。
 - 主进程新增 `get-app-state`、`accept-agreement`、`complete-onboarding`、`reset-onboarding` IPC，并把协议/引导状态并入助手实时状态回传，给后续打包版保留稳定入口。
 - 精修助手产品界面：增加“首次使用与说明”区块，把教程、协议、本地状态文件位置集中展示，增强主界面的产品完整度。

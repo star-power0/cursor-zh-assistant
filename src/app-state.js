@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { getDataRoot } = require('./app-config');
 
 const DEFAULT_STATE = {
   acceptedAgreement: false,
@@ -9,7 +10,7 @@ const DEFAULT_STATE = {
 };
 
 function getStateFilePath(app) {
-  return path.join(app.getPath('userData'), 'app-state.json');
+  return path.join(getDataRoot(app), 'app-state.json');
 }
 
 function ensureDir(filePath) {

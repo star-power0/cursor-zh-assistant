@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, dialog } = require('electron');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -8,7 +8,7 @@ const { buildInjectionScript } = require('./injector');
 const { scanCustomizePages, CUSTOMIZE_REPORT_JSON_PATH, CUSTOMIZE_REPORT_MD_PATH } = require('./customize-scan');
 const { scanSettingsPages, SETTINGS_REPORT_JSON_PATH, SETTINGS_REPORT_MD_PATH } = require('./settings-scan');
 const { getStateFilePath, readAppState, writeAppState } = require('./app-state');
-const { readRuntimeConfig } = require('./app-config');
+const { readRuntimeConfig, updateRuntimeConfig } = require('./app-config');
 
 const ROOT = path.resolve(__dirname, '..');
 const TRANSLATIONS_PATH = path.join(ROOT, 'config', 'translations.json');
@@ -318,10 +318,32 @@ async function scanSettings() {
   };
 }
 
+async function chooseCursorPath() {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: '选择 Cursor.exe',
+    properties: ['openFile'],
+    filters: [
+      { name: 'Cursor 可执行文件', extensions: ['exe'] },
+      { name: '所有文件', extensions: ['*'] }
+    ]
+  });
+  if (result.canceled || !result.filePaths || result.filePaths.length === 0) {
+    return getConfig();
+  }
+  const selectedPath = result.filePaths[0];
+  if (path.basename(selectedPath).toLowerCase() !== 'cursor.exe') {
+    throw new Error('请选择真实的 Cursor.exe 文件');
+  }
+  const config = updateRuntimeConfig(app, { cursorPath: selectedPath });
+  setInfo({ lastInject: `已更新 Cursor 路径：${selectedPath}` });
+  return config;
+}
+
 ipcMain.handle('get-status', () => ({ ...status, appState: getPublicState() }));
 ipcMain.handle('launch-cursor', () => launchCursor());
 ipcMain.handle('inject', () => injectAllTargets());
 ipcMain.handle('get-config', () => getConfig());
+ipcMain.handle('choose-cursor-path', () => chooseCursorPath());
 ipcMain.handle('get-app-state', () => getPublicState());
 ipcMain.handle('accept-agreement', () => updateAppState({ acceptedAgreement: true }));
 ipcMain.handle('complete-onboarding', () => updateAppState({ finishedOnboarding: true }));

@@ -6,6 +6,7 @@ const { spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const BUNDLED_CONFIG_PATH = path.join(ROOT, 'config', 'config.json');
+const PORTABLE_DATA_DIR_NAME = 'cursor-zh-assistant-data';
 
 const DEFAULT_CONFIG = {
   cursorPath: '',
@@ -40,12 +41,24 @@ function ensureDir(filePath) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
 }
 
-function getUserConfigPath(app) {
-  return path.join(app.getPath('userData'), 'config.json');
-}
-
 function fileExists(filePath) {
   return !!filePath && fs.existsSync(filePath);
+}
+
+function isPortableRuntime() {
+  return !!process.env.PORTABLE_EXECUTABLE_DIR;
+}
+
+function getPortableDataDir() {
+  return path.join(process.env.PORTABLE_EXECUTABLE_DIR || ROOT, PORTABLE_DATA_DIR_NAME);
+}
+
+function getDataRoot(app) {
+  return isPortableRuntime() ? getPortableDataDir() : app.getPath('userData');
+}
+
+function getUserConfigPath(app) {
+  return path.join(getDataRoot(app), 'config.json');
 }
 
 function detectCursorPath() {
@@ -54,7 +67,10 @@ function detectCursorPath() {
     process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'Programs', 'Cursor', 'Cursor.exe') : '',
     process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'Programs', 'cursor', 'Cursor.exe') : '',
     process.env['ProgramFiles'] ? path.join(process.env['ProgramFiles'], 'Cursor', 'Cursor.exe') : '',
-    process.env['ProgramFiles(x86)'] ? path.join(process.env['ProgramFiles(x86)'], 'Cursor', 'Cursor.exe') : ''
+    process.env['ProgramFiles(x86)'] ? path.join(process.env['ProgramFiles(x86)'], 'Cursor', 'Cursor.exe') : '',
+    process.env.PORTABLE_EXECUTABLE_DIR ? path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'Cursor.exe') : '',
+    process.env.PORTABLE_EXECUTABLE_DIR ? path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'Cursor', 'Cursor.exe') : '',
+    process.cwd() ? path.join(process.cwd(), 'Cursor.exe') : ''
   ].filter(Boolean);
 
   for (const candidate of candidates) {
@@ -92,6 +108,13 @@ function writeUserConfig(app, config) {
   return filePath;
 }
 
+function updateRuntimeConfig(app, patch) {
+  const current = readRuntimeConfig(app);
+  const next = buildResolvedConfig({ ...current, ...patch });
+  writeUserConfig(app, next);
+  return readRuntimeConfig(app);
+}
+
 function readRuntimeConfig(app) {
   const bundled = readJsonSafe(BUNDLED_CONFIG_PATH) || {};
   const userConfigPath = getUserConfigPath(app);
@@ -105,15 +128,22 @@ function readRuntimeConfig(app) {
   return {
     ...resolved,
     configFilePath: userConfigPath,
-    bundledConfigPath: BUNDLED_CONFIG_PATH
+    bundledConfigPath: BUNDLED_CONFIG_PATH,
+    dataRoot: getDataRoot(app),
+    isPortableRuntime: isPortableRuntime()
   };
 }
 
 module.exports = {
   BUNDLED_CONFIG_PATH,
   DEFAULT_CONFIG,
+  PORTABLE_DATA_DIR_NAME,
   detectCursorPath,
+  getDataRoot,
+  getPortableDataDir,
   getUserConfigPath,
+  isPortableRuntime,
   readRuntimeConfig,
+  updateRuntimeConfig,
   writeUserConfig
 };
