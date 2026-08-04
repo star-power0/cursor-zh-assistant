@@ -6,7 +6,8 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const CONFIG_PATH = path.join(ROOT, 'config', 'config.json');
-const REPORT_PATH = path.join(ROOT, 'unknown-english-report.json');
+const REPORTS_DIR = path.join(ROOT, 'reports');
+const REPORT_PATH = path.join(REPORTS_DIR, 'unknown-english-report.json');
 
 const PRESERVED = new Set([
   'Agent', 'Agents', 'Beta', 'BETA', 'Chat', 'Cursor', 'CursorWorkspace', 'Git', 'GitHub',
@@ -95,6 +96,7 @@ function collectExpression(preserved) {
 }
 
 async function main() {
+  fs.mkdirSync(REPORTS_DIR, { recursive: true });
   const config = readJson(CONFIG_PATH);
   const targets = await requestJson(`http://127.0.0.1:${config.debugPort}/json`);
   const page = targets.find(target => target.type === 'page' && target.webSocketDebuggerUrl);
@@ -102,7 +104,15 @@ async function main() {
   const client = new CdpClient(page.webSocketDebuggerUrl);
   try {
     const items = await client.evaluate(collectExpression(PRESERVED));
-    const report = { title: page.title, url: page.url, total: Array.isArray(items) ? items.length : 0, items: Array.isArray(items) ? items : [] };
+    const report = {
+      title: page.title,
+      url: page.url,
+      reportsDir: REPORTS_DIR,
+      jsonPath: REPORT_PATH,
+      total: Array.isArray(items) ? items.length : 0,
+      items: Array.isArray(items) ? items : [],
+      generatedAt: new Date().toISOString()
+    };
     fs.writeFileSync(REPORT_PATH, JSON.stringify(report, null, 2) + '\n', 'utf8');
     console.log(JSON.stringify(report, null, 2));
   } finally {

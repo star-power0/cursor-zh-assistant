@@ -61,6 +61,12 @@ Cursor 中文助手会：
 - 首次使用教程引导
 - 主界面内可随时重新打开教程与协议
 
+### 路径与配置体验（v0.1.2）
+
+- 新增“选择 Cursor.exe”按钮
+- 安装版与便携版区分数据目录策略
+- 主界面直接显示运行时配置文件、数据目录与运行模式
+
 ---
 
 ## 工作方式
@@ -80,11 +86,11 @@ Cursor 中文助手会：
 
 ## 安装与使用
 
-## 方式一：安装版（推荐）
+## 方式一：安装版
 
-下载 Release 中的：
+从 Release 下载：
 
-- `cursor-zh-assistant-setup-vX.Y.Z.exe`
+- `cursor-zh-assistant-setup-v0.1.2.exe`
 
 双击安装后启动即可。
 
@@ -92,12 +98,15 @@ Cursor 中文助手会：
 
 - 想像正常桌面软件一样安装和使用
 - 希望开始菜单 / 桌面入口更完整
+- 接受数据保存在 Windows 用户目录的人
 
-## 方式二：便携版
+**注意：不要把安装版装进源码目录。**
 
-下载 Release 中的：
+## 方式二：便携版（自用推荐）
 
-- `cursor-zh-assistant-portable-vX.Y.Z.exe`
+从 Release 下载：
+
+- `cursor-zh-assistant-portable-v0.1.2.exe`
 
 双击直接运行即可。
 
@@ -105,7 +114,19 @@ Cursor 中文助手会：
 
 - 不想安装
 - 想放在固定目录自用
-- 想随身带走
+- 想让配置和状态都跟着 exe 走
+
+### 便携版数据目录
+
+便携版默认会在 exe 同目录下创建：
+
+- `cursor-zh-assistant-data/`
+
+其中会保存：
+
+- 运行时配置
+- 首次协议状态
+- 首次引导状态
 
 ---
 
@@ -115,11 +136,12 @@ Cursor 中文助手会：
 
 1. 阅读并同意使用协议
 2. 完成首次使用教程
-3. 确认主界面的 Cursor 路径和调试端口
-4. 点击“启动 Cursor”
-5. 如有需要，点击“重新注入中文”
-6. 用“扫描 Customize 全页”或“扫描 Settings 全页”做回归检查
-7. 如仍有漏翻，用“导出当前页未翻英文”定位问题
+3. 确认主界面的 Cursor 路径、调试端口、运行时配置文件与数据目录位置
+4. 如果提示找不到 Cursor，点击 **选择 Cursor.exe**
+5. 点击“启动 Cursor”
+6. 如有需要，点击“重新注入中文”
+7. 用“扫描 Customize 全页”或“扫描 Settings 全页”做回归检查
+8. 如仍有漏翻，用“导出当前页未翻英文”定位问题
 
 ---
 
@@ -129,9 +151,18 @@ Cursor 中文助手会：
 
 - `reports/`
 
+开发环境运行命令会把报告写到项目根目录的 `reports/`。打包后的桌面助手不会向只读的 `app.asar` 写文件，而是把报告写到界面显示的运行时数据目录：
+
+- 安装版：通常为 `%APPDATA%/cursor-zh-assistant/reports/`
+- 便携版：`exe 同目录/cursor-zh-assistant-data/reports/`
+
+主界面的“配置与报告”区域会显示绝对路径、每个报告是否已生成以及最后更新时间；点击“打开报告目录”即可直接打开文件夹。
+
 ### 当前页报告
 
 - `reports/unknown-english-report.json`
+
+只在当前 Cursor 页面完成扫描后生成。桌面助手和 `npm run report:unknown` 都会输出 JSON；后者固定写入开发目录的 `reports/`。
 
 ### Customize 报告
 
@@ -143,15 +174,31 @@ Cursor 中文助手会：
 - `reports/settings-report.json`
 - `reports/settings-report.md`
 
+JSON 报告里会记录 `generatedAt`、`reportsDir`、`jsonPath` 和 `markdownPath`，便于确认报告是不是本次扫描产生的，以及文件实际落点。
+
 ---
 
 ## 配置
 
-配置文件：`config/config.json`
+当前版本优先使用**运行时配置文件**，不是让用户直接修改仓库里的源码配置。
+
+### 安装版运行时配置
+
+通常位于：
+
+- `%APPDATA%/cursor-zh-assistant/config.json`
+
+### 便携版运行时配置
+
+位于：
+
+- `exe 同目录/cursor-zh-assistant-data/config.json`
+
+### 配置示例
 
 ```json
 {
-  "cursorPath": "D:\\cursor\\Cursor.exe",
+  "cursorPath": "",
   "debugPort": 39228,
   "autoLaunchCursor": true,
   "autoInject": true
@@ -160,7 +207,7 @@ Cursor 中文助手会：
 
 说明：
 
-- `cursorPath`：真实 Cursor 可执行文件路径
+- `cursorPath`：真实 `Cursor.exe` 路径；为空时会尝试自动探测，也可以在主界面手动选择
 - `debugPort`：本地调试端口
 - `autoLaunchCursor`：启动助手时是否自动启动 Cursor
 - `autoInject`：当前版本保留字段，后续可继续扩展
@@ -183,6 +230,7 @@ npm run collect:settings
 npm run scan:customize
 npm run verify:settings-detail
 npm run verify:menus
+npm run report:unknown
 ```
 
 ### 打包
@@ -204,10 +252,12 @@ npm run dist
 - `npm run check`
 - `npm run collect:settings`
 - `npm run scan:customize`
+- `npm run report:unknown`（需要 Cursor 已通过调试端口运行）
 - 安装版 exe 启动
 - 便携版 exe 启动
 - 托盘图标正常
 - 首次协议与首次引导逻辑正常
+- 便携版数据目录是否正确落到 `cursor-zh-assistant-data/`
 
 ---
 
@@ -217,22 +267,20 @@ npm run dist
 
 如果 Cursor 升级导致 DOM 结构变化，需要重新巡检与补词。
 
+### Cursor 安装路径
+
+助手会自动尝试常见安装目录、`Cursor.exe`、`cursor` 命令所在目录，以及 PATH 中的 Cursor 启动命令。若仍未找到，可在主界面点击“选择 Cursor.exe”。
+
+当前巡检依赖 Cursor 的本地 CDP 调试端口；如果端口未开放、Cursor 已由普通快捷方式启动，或页面仍未加载完成，报告不会生成，主界面会在错误区域显示原因。
+
 ---
 
-## 开源与发布计划
+## 发布形态
 
-当前发布形态：
+当前 Release 主要提供：
 
-- Windows 安装版 exe
-- Windows 便携版 exe
-- GitHub Release 分发
-
-后续可以继续补：
-
-- 自动更新
-- 更完整的首次设置向导
-- 更细致的图标与产品视觉
-- 更完善的回归验证脚本
+- `cursor-zh-assistant-setup-v0.1.2.exe`
+- `cursor-zh-assistant-portable-v0.1.2.exe`
 
 ---
 

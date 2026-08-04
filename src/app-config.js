@@ -61,6 +61,23 @@ function getUserConfigPath(app) {
   return path.join(getDataRoot(app), 'config.json');
 }
 
+function getReportsDir(app) {
+  return path.join(getDataRoot(app), 'reports');
+}
+
+function findCursorExeNear(commandPath) {
+  if (!commandPath) return '';
+  let directory = path.dirname(commandPath);
+  for (let depth = 0; depth < 6; depth++) {
+    const candidate = path.join(directory, 'Cursor.exe');
+    if (fileExists(candidate)) return candidate;
+    const parent = path.dirname(directory);
+    if (parent === directory) break;
+    directory = parent;
+  }
+  return '';
+}
+
 function detectCursorPath() {
   const candidates = [
     process.env.CURSOR_PATH,
@@ -78,14 +95,26 @@ function detectCursorPath() {
   }
 
   if (process.platform === 'win32') {
-    const result = spawnSync('where', ['Cursor.exe'], { encoding: 'utf8' });
-    if (result.status === 0) {
-      const hits = String(result.stdout || '')
+    const directResult = spawnSync('where', ['Cursor.exe'], { encoding: 'utf8' });
+    if (directResult.status === 0) {
+      const hits = String(directResult.stdout || '')
         .split(/\r?\n/)
         .map(line => line.trim())
         .filter(Boolean);
       const existing = hits.find(fileExists);
       if (existing) return existing;
+    }
+
+    const commandResult = spawnSync('where', ['cursor'], { encoding: 'utf8' });
+    if (commandResult.status === 0) {
+      const commandPaths = String(commandResult.stdout || '')
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean);
+      for (const commandPath of commandPaths) {
+        const nearby = findCursorExeNear(commandPath);
+        if (nearby) return nearby;
+      }
     }
   }
 
@@ -130,6 +159,7 @@ function readRuntimeConfig(app) {
     configFilePath: userConfigPath,
     bundledConfigPath: BUNDLED_CONFIG_PATH,
     dataRoot: getDataRoot(app),
+    reportsDir: getReportsDir(app),
     isPortableRuntime: isPortableRuntime()
   };
 }
@@ -140,6 +170,7 @@ module.exports = {
   PORTABLE_DATA_DIR_NAME,
   detectCursorPath,
   getDataRoot,
+  getReportsDir,
   getPortableDataDir,
   getUserConfigPath,
   isPortableRuntime,

@@ -6,9 +6,14 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const CONFIG_PATH = path.join(ROOT, 'config', 'config.json');
-const REPORTS_DIR = path.join(ROOT, 'reports');
-const CUSTOMIZE_REPORT_JSON_PATH = path.join(REPORTS_DIR, 'customize-report.json');
-const CUSTOMIZE_REPORT_MD_PATH = path.join(REPORTS_DIR, 'customize-report.md');
+
+function getCustomizeReportPaths(reportsDir = path.join(ROOT, 'reports')) {
+  return {
+    reportsDir,
+    jsonPath: path.join(reportsDir, 'customize-report.json'),
+    markdownPath: path.join(reportsDir, 'customize-report.md')
+  };
+}
 
 const CUSTOMIZE_TABS = [
   { key: 'plugins', label: '插件', labels: ['Plugins', '插件'] },
@@ -26,8 +31,8 @@ const PRESERVED_TERMS = [
   'Pro', 'Tab', 'Tabs', 'Auto', 'JSON', 'Markdown', 'Marketplace', 'Documentation', 'qiang huang'
 ];
 
-function ensureReportsDir() {
-  fs.mkdirSync(REPORTS_DIR, { recursive: true });
+function ensureReportsDir(reportsDir) {
+  fs.mkdirSync(reportsDir, { recursive: true });
 }
 
 function readJson(filePath) {
@@ -254,7 +259,9 @@ function buildMarkdown(report) {
     '',
     `- 扫描子页数：${report.pageCount}`,
     `- 剩余英文总数：${report.total}`,
-    `- JSON 报告：\`reports/customize-report.json\``,
+    `- 报告目录：\`${report.reportsDir || 'reports/'}\``,
+    `- JSON 报告：\`${report.jsonPath || 'reports/customize-report.json'}\``,
+    `- Markdown 报告：\`${report.markdownPath || 'reports/customize-report.md'}\``,
     ''
   ];
 
@@ -287,7 +294,8 @@ function buildMarkdown(report) {
 }
 
 async function scanCustomizePages(options = {}) {
-  ensureReportsDir();
+  const reportPaths = getCustomizeReportPaths(options.reportsDir);
+  ensureReportsDir(reportPaths.reportsDir);
   const config = options.config || readJson(CONFIG_PATH);
   const targets = await waitForTargets(config.debugPort);
   const page = targets.find(target => target.type === 'page' && target.webSocketDebuggerUrl && !(target.url || '').startsWith('devtools://'));
@@ -337,19 +345,21 @@ async function scanCustomizePages(options = {}) {
   const report = {
     title: page.title,
     url: page.url,
+    reportsDir: reportPaths.reportsDir,
+    jsonPath: reportPaths.jsonPath,
+    markdownPath: reportPaths.markdownPath,
     pageCount: pages.length,
     total: allItems.length,
     pages,
     generatedAt: new Date().toISOString()
   };
 
-  fs.writeFileSync(CUSTOMIZE_REPORT_JSON_PATH, JSON.stringify(report, null, 2) + '\n', 'utf8');
-  fs.writeFileSync(CUSTOMIZE_REPORT_MD_PATH, buildMarkdown(report), 'utf8');
+  fs.writeFileSync(reportPaths.jsonPath, JSON.stringify(report, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(reportPaths.markdownPath, buildMarkdown(report), 'utf8');
   return report;
 }
 
 module.exports = {
-  CUSTOMIZE_REPORT_JSON_PATH,
-  CUSTOMIZE_REPORT_MD_PATH,
+  getCustomizeReportPaths,
   scanCustomizePages
 };

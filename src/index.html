@@ -294,6 +294,13 @@
       padding: 8px 10px;
     }
 
+    .report-status {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
     .status-line {
       display: grid;
       gap: 14px;
@@ -587,19 +594,25 @@
             </div>
             <div class="meta-item">
               <span class="meta-label">报告目录</span>
-              <code>reports/</code>
+              <code id="reportsDir">读取中</code>
+              <div class="aux-actions" style="margin-top:10px;">
+                <button class="action-plain" id="openReportsDir">打开报告目录</button>
+              </div>
             </div>
             <div class="meta-item">
               <span class="meta-label">当前页报告</span>
-              <code>reports/unknown-english-report.json</code>
+              <code id="unknownReportPath">读取中</code>
+              <div class="report-status" id="unknownReportStatus">读取中</div>
             </div>
             <div class="meta-item">
               <span class="meta-label">Customize 报告</span>
-              <code>reports/customize-report.json / .md</code>
+              <code id="customizeReportPath">读取中</code>
+              <div class="report-status" id="customizeReportStatus">读取中</div>
             </div>
             <div class="meta-item">
               <span class="meta-label">Settings 报告</span>
-              <code>reports/settings-report.json / .md</code>
+              <code id="settingsReportPath">读取中</code>
+              <div class="report-status" id="settingsReportStatus">读取中</div>
             </div>
           </div>
         </section>
@@ -748,10 +761,33 @@
       renderAppState(status.appState || {});
     }
 
+    function renderReportStatus(reportStatus) {
+      if (!reportStatus) return;
+      $('reportsDir').textContent = reportStatus.reportsDir || '读取中';
+      const byName = Object.fromEntries((reportStatus.files || []).map(file => [file.name, file]));
+      const definitions = [
+        { key: 'unknown-english-report.json', path: 'unknownReportPath', status: 'unknownReportStatus' },
+        { key: 'customize-report.json', path: 'customizeReportPath', status: 'customizeReportStatus', companion: 'customize-report.md' },
+        { key: 'settings-report.json', path: 'settingsReportPath', status: 'settingsReportStatus', companion: 'settings-report.md' }
+      ];
+      for (const definition of definitions) {
+        const file = byName[definition.key];
+        const companion = definition.companion ? byName[definition.companion] : null;
+        $(definition.path).textContent = file ? file.path : '尚未生成';
+        if (!file || !file.exists) {
+          $(definition.status).textContent = definition.companion ? '尚未生成 JSON / Markdown 报告' : '尚未生成';
+          continue;
+        }
+        const suffix = definition.companion ? `；Markdown ${companion && companion.exists ? '已生成' : '未生成'}` : '';
+        $(definition.status).textContent = `已生成 · ${file.modifiedAt || '时间未知'}${suffix}`;
+      }
+    }
+
     async function init() {
-      const [config, status] = await Promise.all([
+      const [config, status, reportStatus] = await Promise.all([
         window.assistant.getConfig(),
-        window.assistant.getStatus()
+        window.assistant.getStatus(),
+        window.assistant.getReportStatus()
       ]);
       $('cursorPath').textContent = config.cursorPath || '未探测到 Cursor.exe，请点击“选择 Cursor.exe”手动指定';
       $('port').textContent = config.debugPort;
@@ -759,14 +795,25 @@
       $('bundledConfigPath').textContent = config.bundledConfigPath || '读取中';
       $('dataRoot').textContent = config.dataRoot || '读取中';
       $('runtimeMode').textContent = config.isPortableRuntime ? '便携模式（数据跟随 exe）' : '安装模式（数据保存在用户目录）';
+      renderReportStatus(reportStatus);
       render(status);
     }
 
     $('launch').addEventListener('click', () => window.assistant.launchCursor().catch(console.error));
     $('inject').addEventListener('click', () => window.assistant.inject().catch(console.error));
-    $('collect').addEventListener('click', () => window.assistant.collectUnknownEnglish().catch(console.error));
-    $('scanCustomize').addEventListener('click', () => window.assistant.scanCustomize().catch(console.error));
-    $('scanSettings').addEventListener('click', () => window.assistant.scanSettings().catch(console.error));
+    $('collect').addEventListener('click', async () => {
+      try { await window.assistant.collectUnknownEnglish(); renderReportStatus(await window.assistant.getReportStatus()); }
+      catch (error) { console.error(error); }
+    });
+    $('scanCustomize').addEventListener('click', async () => {
+      try { await window.assistant.scanCustomize(); renderReportStatus(await window.assistant.getReportStatus()); }
+      catch (error) { console.error(error); }
+    });
+    $('scanSettings').addEventListener('click', async () => {
+      try { await window.assistant.scanSettings(); renderReportStatus(await window.assistant.getReportStatus()); }
+      catch (error) { console.error(error); }
+    });
+    $('openReportsDir').addEventListener('click', () => window.assistant.openReportsDir().catch(console.error));
     $('chooseCursorPath').addEventListener('click', async () => {
       const config = await window.assistant.chooseCursorPath();
       $('cursorPath').textContent = config.cursorPath || '未探测到 Cursor.exe，请点击“选择 Cursor.exe”手动指定';

@@ -1,5 +1,8 @@
 {
   "New Agent": "新建 Agent",
+  "The best way to code with AI": "用 AI 编程的最佳方式",
+  "Log In": "登录",
+  "Sign Up": "注册",
   "Automations": "自动化",
   "Customize": "自定义",
   "Repositories": "仓库",
@@ -398,6 +401,8 @@
   "Cursor Enterprise teams can configure IAM roles to access Bedrock without any Access Keys.": "Cursor Enterprise 团队可配置 IAM 角色访问 Bedrock，无需任何 Access Key。",
   "Access Key ID": "访问密钥 ID",
   "Secret Access Key": "秘密访问密钥",
+  "AWS Access Key ID": "AWS 访问密钥 ID",
+  "AWS Secret Access Key": "AWS 秘密访问密钥",
   "Region": "区域",
   "Test Model": "测试模型",
   "Open Folder": "打开文件夹",

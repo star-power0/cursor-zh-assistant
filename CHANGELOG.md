@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-08-04 · v0.1.2
+
+- 修复 `report:unknown` 输出路径：当前页未翻英文报告统一写入开发环境的 `reports/unknown-english-report.json`，不再落在项目根目录。
+- 修复打包版报告写入位置：安装版写入用户数据目录，便携版写入 `cursor-zh-assistant-data/reports/`，避免向只读的 `app.asar` 写文件。
+- 主界面新增报告绝对路径、生成状态、更新时间和“打开报告目录”入口，解决报告生成后难以定位的问题。
+- Customize / Settings JSON 报告新增 `generatedAt`、`reportsDir`、`jsonPath` 和 `markdownPath` 元数据。
+- 自动探测补充 PATH 中的 `cursor` 启动命令，可识别本机 `D:\\cursor\\Cursor.exe` 这类安装位置；仍支持手动选择 `Cursor.exe`。
+- 根据 Cursor 3.14.7 实际当前页报告补齐欢迎页文案：`The best way to code with AI`、`Log In`、`Sign Up`。
+- 补充 README 的报告位置、生成条件、命令行入口和 Cursor CDP 调试端口说明。
+
 ## 2026-06-28
 
 - 修复便携版数据目录：新增 portable 运行模式判断，便携版默认把 `config.json`、`app-state.json` 等运行时文件写入 exe 同目录下的 `cursor-zh-assistant-data/`，不再散落到 `AppData\\Roaming`。

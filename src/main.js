@@ -1,20 +1,25 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, dialog, shell } = require('electron');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const { buildInjectionScript } = require('./injector');
-const { scanCustomizePages, CUSTOMIZE_REPORT_JSON_PATH, CUSTOMIZE_REPORT_MD_PATH } = require('./customize-scan');
-const { scanSettingsPages, SETTINGS_REPORT_JSON_PATH, SETTINGS_REPORT_MD_PATH } = require('./settings-scan');
+const { scanCustomizePages, getCustomizeReportPaths } = require('./customize-scan');
+const { scanSettingsPages, getSettingsReportPaths } = require('./settings-scan');
 const { getStateFilePath, readAppState, writeAppState } = require('./app-state');
 const { readRuntimeConfig, updateRuntimeConfig } = require('./app-config');
 
 const ROOT = path.resolve(__dirname, '..');
 const TRANSLATIONS_PATH = path.join(ROOT, 'config', 'translations.json');
-const REPORTS_DIR = path.join(ROOT, 'reports');
-const UNKNOWN_ENGLISH_REPORT_PATH = path.join(REPORTS_DIR, 'unknown-english-report.json');
 const APP_ICON_PATH = path.join(ROOT, 'assets', 'cursor-zh-assistant-icon.png');
+const REPORT_FILE_NAMES = [
+  'unknown-english-report.json',
+  'customize-report.json',
+  'customize-report.md',
+  'settings-report.json',
+  'settings-report.md'
+];
 
 const PRESERVED_UNKNOWN_TERMS = [
   'Agent', 'Agents', 'Beta', 'BETA', 'Chat', 'Cursor', 'CursorWorkspace', 'Git', 'GitHub',
@@ -36,8 +41,8 @@ function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, 'utf8'));
 }
 
-function ensureReportsDir() {
-  fs.mkdirSync(REPORTS_DIR, { recursive: true });
+function ensureReportsDir(reportsDir) {
+  fs.mkdirSync(reportsDir, { recursive: true });
 }
 
 function getConfig() {
@@ -248,8 +253,10 @@ async function injectAllTargets() {
 }
 
 async function collectUnknownEnglish() {
-  ensureReportsDir();
   const config = getConfig();
+  const reportsDir = config.reportsDir;
+  ensureReportsDir(reportsDir);
+  const reportPath = path.join(reportsDir, 'unknown-english-report.json');
   const targets = await waitForTargets(config.debugPort);
   const page = targets.find(target => target.type === 'page' && target.webSocketDebuggerUrl && !(target.url || '').startsWith('devtools://'));
   if (!page) throw new Error('没有可采集的 Cursor 页面');
@@ -288,34 +295,67 @@ async function collectUnknownEnglish() {
     return Array.from(values.values()).sort((a, b) => a.text.localeCompare(b.text));
   })()`;
   const items = await evaluateTarget(page.webSocketDebuggerUrl, expression, { timeoutMs: 20000 });
-  const report = { title: page.title, url: page.url, total: Array.isArray(items) ? items.length : 0, items: Array.isArray(items) ? items : [] };
-  fs.writeFileSync(UNKNOWN_ENGLISH_REPORT_PATH, JSON.stringify(report, null, 2) + '\n', 'utf8');
-  setInfo({ lastInject: `当前页未知英文 ${report.total} 条，已导出 reports/unknown-english-report.json` });
+  const report = {
+    title: page.title,
+    url: page.url,
+    reportsDir,
+    jsonPath: reportPath,
+    total: Array.isArray(items) ? items.length : 0,
+    items: Array.isArray(items) ? items : [],
+    generatedAt: new Date().toISOString()
+  };
+  fs.writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n', 'utf8');
+  setInfo({ lastInject: `当前页未知英文 ${report.total} 条，已导出 ${reportPath}` });
   return report;
 }
 
 async function scanCustomize() {
-  const report = await scanCustomizePages({ config: getConfig() });
-  setInfo({ lastInject: `Customize 巡检完成：${report.total} 条，已导出 reports/customize-report.*` });
+  const config = getConfig();
+  const report = await scanCustomizePages({ config, reportsDir: config.reportsDir });
+  const reportPaths = getCustomizeReportPaths(config.reportsDir);
+  setInfo({ lastInject: `Customize 巡检完成：${report.total} 条，已导出 ${reportPaths.reportsDir}` });
   return {
     type: 'customize',
     total: report.total,
     pageCount: report.pageCount,
-    jsonPath: CUSTOMIZE_REPORT_JSON_PATH,
-    markdownPath: CUSTOMIZE_REPORT_MD_PATH
+    jsonPath: reportPaths.jsonPath,
+    markdownPath: reportPaths.markdownPath
   };
 }
 
 async function scanSettings() {
-  const report = await scanSettingsPages({ config: getConfig() });
-  setInfo({ lastInject: `Settings 巡检完成：${report.total} 条，已导出 reports/settings-report.*` });
+  const config = getConfig();
+  const report = await scanSettingsPages({ config, reportsDir: config.reportsDir });
+  const reportPaths = getSettingsReportPaths(config.reportsDir);
+  setInfo({ lastInject: `Settings 巡检完成：${report.total} 条，已导出 ${reportPaths.reportsDir}` });
   return {
     type: 'settings',
     total: report.total,
     pageCount: report.pageCount,
-    jsonPath: SETTINGS_REPORT_JSON_PATH,
-    markdownPath: SETTINGS_REPORT_MD_PATH
+    jsonPath: reportPaths.jsonPath,
+    markdownPath: reportPaths.markdownPath
   };
+}
+
+function getReportStatus() {
+  const reportsDir = getConfig().reportsDir;
+  ensureReportsDir(reportsDir);
+  return {
+    reportsDir,
+    files: REPORT_FILE_NAMES.map(name => {
+      const filePath = path.join(reportsDir, name);
+      if (!fs.existsSync(filePath)) return { name, path: filePath, exists: false };
+      const stat = fs.statSync(filePath);
+      return { name, path: filePath, exists: true, size: stat.size, modifiedAt: stat.mtime.toISOString() };
+    })
+  };
+}
+
+async function openReportsDir() {
+  const reportsDir = getReportStatus().reportsDir;
+  const error = await shell.openPath(reportsDir);
+  if (error) throw new Error(error);
+  return reportsDir;
 }
 
 async function chooseCursorPath() {
@@ -343,6 +383,8 @@ ipcMain.handle('get-status', () => ({ ...status, appState: getPublicState() }));
 ipcMain.handle('launch-cursor', () => launchCursor());
 ipcMain.handle('inject', () => injectAllTargets());
 ipcMain.handle('get-config', () => getConfig());
+ipcMain.handle('get-report-status', () => getReportStatus());
+ipcMain.handle('open-reports-dir', () => openReportsDir());
 ipcMain.handle('choose-cursor-path', () => chooseCursorPath());
 ipcMain.handle('get-app-state', () => getPublicState());
 ipcMain.handle('accept-agreement', () => updateAppState({ acceptedAgreement: true }));

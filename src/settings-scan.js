@@ -6,9 +6,14 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const CONFIG_PATH = path.join(ROOT, 'config', 'config.json');
-const REPORTS_DIR = path.join(ROOT, 'reports');
-const SETTINGS_REPORT_JSON_PATH = path.join(REPORTS_DIR, 'settings-report.json');
-const SETTINGS_REPORT_MD_PATH = path.join(REPORTS_DIR, 'settings-report.md');
+
+function getSettingsReportPaths(reportsDir = path.join(ROOT, 'reports')) {
+  return {
+    reportsDir,
+    jsonPath: path.join(reportsDir, 'settings-report.json'),
+    markdownPath: path.join(reportsDir, 'settings-report.md')
+  };
+}
 
 const SETTINGS_PAGES = [
   { key: 'general', label: '通用', labels: ['General', '通用'] },
@@ -35,8 +40,8 @@ const PRESERVED_TERMS = [
   'Azure OpenAI', 'AWS Bedrock', 'Composer 2.5 Fast', 'Cursor Tab', 'Browser Tab'
 ];
 
-function ensureReportsDir() {
-  fs.mkdirSync(REPORTS_DIR, { recursive: true });
+function ensureReportsDir(reportsDir) {
+  fs.mkdirSync(reportsDir, { recursive: true });
 }
 
 function readJson(filePath) {
@@ -334,7 +339,9 @@ function buildMarkdown(report) {
     '',
     `- 扫描子页数：${report.pageCount}`,
     `- 剩余英文总数：${report.total}`,
-    `- JSON 报告：\`reports/settings-report.json\``,
+    `- 报告目录：\`${report.reportsDir || 'reports/'}\``,
+    `- JSON 报告：\`${report.jsonPath || 'reports/settings-report.json'}\``,
+    `- Markdown 报告：\`${report.markdownPath || 'reports/settings-report.md'}\``,
     ''
   ];
 
@@ -367,7 +374,8 @@ function buildMarkdown(report) {
 }
 
 async function scanSettingsPages(options = {}) {
-  ensureReportsDir();
+  const reportPaths = getSettingsReportPaths(options.reportsDir);
+  ensureReportsDir(reportPaths.reportsDir);
   const config = options.config || readJson(CONFIG_PATH);
   const targets = await waitForTargets(config.debugPort);
   const page = targets.find(target => target.type === 'page' && target.webSocketDebuggerUrl && !(target.url || '').startsWith('devtools://'));
@@ -416,19 +424,21 @@ async function scanSettingsPages(options = {}) {
   const report = {
     title: page.title,
     url: page.url,
+    reportsDir: reportPaths.reportsDir,
+    jsonPath: reportPaths.jsonPath,
+    markdownPath: reportPaths.markdownPath,
     pageCount: pages.length,
     total: allItems.length,
     pages,
     generatedAt: new Date().toISOString()
   };
 
-  fs.writeFileSync(SETTINGS_REPORT_JSON_PATH, JSON.stringify(report, null, 2) + '\n', 'utf8');
-  fs.writeFileSync(SETTINGS_REPORT_MD_PATH, buildMarkdown(report), 'utf8');
+  fs.writeFileSync(reportPaths.jsonPath, JSON.stringify(report, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(reportPaths.markdownPath, buildMarkdown(report), 'utf8');
   return report;
 }
 
 module.exports = {
-  SETTINGS_REPORT_JSON_PATH,
-  SETTINGS_REPORT_MD_PATH,
+  getSettingsReportPaths,
   scanSettingsPages
 };
