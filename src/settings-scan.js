@@ -54,6 +54,16 @@ function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+async function clickSettingsSectionWithRetry(client, section, attempts = 8) {
+  let result = null;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    result = await client.evaluate(clickByLabelsExpression(section.labels), { timeoutMs: 12000 });
+    if (result && result.clicked) return result;
+    await sleep(250);
+  }
+  return result;
+}
+
 async function requestJson(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`HTTP ${response.status}: ${url}`);
@@ -137,7 +147,7 @@ function ensureSettingsOpenExpression() {
       return rect.width > 0 && rect.height > 0 && rect.bottom >= 0 && rect.top <= innerHeight;
     }
     function hasSidebar() {
-      return !!document.querySelector('.glass-settings-sidebar, [class*="settings-sidebar"], .cursor-settings-pane-outer-wrapper, .cursor-settings-layout-main, .cursor-settings-tab');
+    return !!document.querySelector('.glass-settings-sidebar, [class*="settings-sidebar"], .cursor-settings-pane-outer-wrapper, .cursor-settings-layout-main, .cursor-settings-tab, [data-action-id="back"]');
     }
     if (hasSidebar()) return { opened: true, source: 'already-open' };
     const direct = Array.from(document.querySelectorAll('button, [role="button"], [aria-label], [title]'))
@@ -187,8 +197,8 @@ function clickByLabelsExpression(labels) {
     const labels = ${JSON.stringify(labels)}.map(v => String(v || '').replace(/\\s+/g, ' ').trim());
     function normalize(v) { return String(v || '').replace(/\\s+/g, ' ').trim(); }
     function visible(el) { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom >= 0 && r.top <= innerHeight; }
-    function sidebar() { return document.querySelector('.cursor-settings-pane-outer-wrapper, .glass-settings-sidebar, [class*="settings-sidebar"], .glass-sidebar-docked') || document.body; }
-    function buttons() { return Array.from(sidebar().querySelectorAll('.ui-sidebar-menu-button, [role="button"], [tabindex]')); }
+    function sidebar() { return document.querySelector('nav.ui-sidebar, .glass-sidebar-docked, .ui-sidebar, .glass-settings-sidebar') || document.body; }
+    function buttons() { return Array.from(sidebar().querySelectorAll('.ui-sidebar-menu-button, [role="button"]')); }
     function textNodes() { return Array.from(sidebar().querySelectorAll('div, span')).filter(el => normalize(el.textContent).length <= 80 && (el.children.length === 0 || labels.includes(normalize(el.textContent)))); }
     function isExactCandidate(el) {
       const values = [normalize(el.textContent), normalize(el.getAttribute && el.getAttribute('aria-label')), normalize(el.getAttribute && el.getAttribute('title'))].filter(Boolean);
@@ -197,20 +207,17 @@ function clickByLabelsExpression(labels) {
       return r.width < 260 && r.height < 60;
     }
     function find() {
-      return buttons().filter(visible).find(isExactCandidate) || textNodes().filter(visible).find(isExactCandidate);
-    }
-    let nav = find();
-    const scroller = sidebar().closest('.ui-scroll-area, [class*="scroll"]') || sidebar().querySelector('.ui-scroll-area, [class*="scroll"]');
-    if (!nav && scroller) {
-      const max = scroller.scrollHeight - scroller.clientHeight;
-      for (const top of [0, max * 0.25, max * 0.5, max * 0.75, max]) {
-        scroller.scrollTop = top;
-        scroller.dispatchEvent(new Event('scroll', { bubbles: true }));
-        nav = find();
-        if (nav) break;
+      const candidates = [...buttons(), ...textNodes()].filter(isExactCandidate);
+      const visibleCandidate = candidates.find(visible);
+      if (visibleCandidate) return visibleCandidate;
+      const offscreenCandidate = candidates[0] || null;
+      if (offscreenCandidate && typeof offscreenCandidate.scrollIntoView === 'function') {
+        offscreenCandidate.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       }
+      return offscreenCandidate;
     }
-    const available = Array.from(new Set([...buttons(), ...textNodes()].filter(visible).map(el => normalize(el.textContent)).filter(Boolean)));
+    const nav = find();
+    const available = Array.from(new Set([...buttons(), ...textNodes()].filter(isExactCandidate).map(el => normalize(el.textContent)).filter(Boolean)));
     if (!nav) return { clicked: false, available };
     const target = nav.closest('.ui-sidebar-menu-button, [role="button"]') || nav;
     target.click();
@@ -384,6 +391,7 @@ function buildMarkdown(report) {
 }
 
 async function scanSettingsPages(options = {}) {
+  const onProgress = typeof options.onProgress === 'function' ? options.onProgress : () => {};
   const reportPaths = getSettingsReportPaths(options.reportsDir);
   ensureReportsDir(reportPaths.reportsDir);
   const config = options.config || readJson(CONFIG_PATH);
@@ -395,6 +403,7 @@ async function scanSettingsPages(options = {}) {
   const pages = [];
 
   try {
+    onProgress({ stage: '打开 Settings', current: 0, total: SETTINGS_PAGES.length, label: 'Settings', message: '正在进入 Settings 页面' });
     const settingsOpened = await openSettings(client);
     if (!settingsOpened) {
       throw new Error('请先打开 Cursor 主界面，并确保能进入 Settings 页面');
@@ -402,7 +411,8 @@ async function scanSettingsPages(options = {}) {
     await client.evaluate(setupCollectorExpression(), { timeoutMs: 30000 });
 
     for (const section of SETTINGS_PAGES) {
-      const click = await client.evaluate(clickByLabelsExpression(section.labels), { timeoutMs: 12000 });
+      onProgress({ stage: '切换分区', current: pages.length, total: SETTINGS_PAGES.length, label: section.label, message: `正在扫描 ${section.label}` });
+      const click = await clickSettingsSectionWithRetry(client, section);
       if (!click || !click.clicked) {
         pages.push({
           key: section.key,
@@ -413,6 +423,7 @@ async function scanSettingsPages(options = {}) {
           total: 0,
           items: []
         });
+        onProgress({ stage: '扫描分区', current: pages.length, total: SETTINGS_PAGES.length, label: section.label, message: `${section.label} 未找到，已跳过` });
         continue;
       }
       await sleep(900);
@@ -424,10 +435,16 @@ async function scanSettingsPages(options = {}) {
         total: Array.isArray(items) ? items.length : 0,
         items: Array.isArray(items) ? items : []
       });
+      onProgress({ stage: '扫描分区', current: pages.length, total: SETTINGS_PAGES.length, label: section.label, message: `${section.label} 扫描完成` });
       await sleep(150);
     }
   } finally {
     client.close();
+  }
+
+  const failedPages = pages.filter(pageResult => !pageResult.clicked);
+  if (failedPages.length > 0) {
+    throw new Error(`Settings 扫描未完成：${failedPages.map(pageResult => pageResult.pageLabel).join('、')}`);
   }
 
   const allItems = Array.from(new Set(pages.flatMap(section => section.items || []))).sort((a, b) => a.localeCompare(b));

@@ -61,12 +61,14 @@ Cursor 中文助手会：
 - 首次使用教程引导
 - 主界面内可随时重新打开教程与协议
 
-### 路径与配置体验（v0.1.4）
+### 路径与配置体验（v0.1.5）
 
 - 新增“选择 Cursor.exe”按钮
 - 安装版与便携版区分数据目录策略
 - 主界面直接显示运行时配置文件、数据目录与运行模式
 - 新增“选择工作区目录”，启动 Cursor 时自动打开该工作区，保证全页巡检从主工作台开始
+- 全页扫描显示扫描类型、当前页/总页数、当前页签或分区、阶段与实时耗时
+- 扫描期间锁定三个巡检按钮，避免重复启动；失败时在界面显示具体错误
 
 ---
 
@@ -91,7 +93,7 @@ Cursor 中文助手会：
 
 从 Release 下载：
 
-- `cursor-zh-assistant-setup-v0.1.4.exe`
+- `cursor-zh-assistant-setup-v0.1.5.exe`
 
 双击安装后启动即可。
 
@@ -107,7 +109,7 @@ Cursor 中文助手会：
 
 从 Release 下载：
 
-- `cursor-zh-assistant-portable-v0.1.4.exe`
+- `cursor-zh-assistant-portable-v0.1.5.exe`
 
 双击直接运行即可。
 
@@ -176,6 +178,10 @@ Cursor 中文助手会：
 - `reports/settings-report.md`
 
 JSON 报告里会记录 `generatedAt`、`reportsDir`、`jsonPath` 和 `markdownPath`，便于确认报告是不是本次扫描产生的，以及文件实际落点。
+
+扫描时主界面的进度面板会立即显示“正在扫描 Customize / Settings”，并持续更新当前页签或分区、阶段和耗时。扫描完成后会显示剩余英文数量和报告生成状态；扫描失败时会保留上一次报告，并显示失败原因。新报告只有在整次扫描完成后才会覆盖同名旧报告。
+
+Customize 扫描如果发现 Cursor 当前停在 Settings，会先自动点击新版 Settings 的“返回”控件回到主工作台，再进入 Customize，不需要手动切页。
 
 ---
 
@@ -290,13 +296,13 @@ npm run dist
 
 当前 Release 主要提供：
 
-- `cursor-zh-assistant-setup-v0.1.4.exe`
-- `cursor-zh-assistant-portable-v0.1.4.exe`
+- `cursor-zh-assistant-setup-v0.1.5.exe`
+- `cursor-zh-assistant-portable-v0.1.5.exe`
 
 本次 Cursor 3.14.7 回归验证：
 
 - Customize 7/7 个页签点击成功，固定 UI 英文剩余 0 条。
-- Settings 18/18 个分区点击成功，剩余项仅为模型名 `Cursor Grok 4.5`、`Fable 5`、`High Fast`、插件名 `Gmail` 和技术缩写 `LSP`。
+- Settings 18/18 个分区点击成功，剩余项仅为模型名 `Cursor Grok 4.5`、`Fable 5`、`Medium`、插件名 `Gmail` 和技术缩写 `LSP`。
 - 全页报告写入 `reports/customize-report.json`、`reports/customize-report.md`、`reports/settings-report.json` 和 `reports/settings-report.md`。
 
 ---

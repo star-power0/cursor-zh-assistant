@@ -301,6 +301,25 @@
       line-height: 1.6;
     }
 
+    .scan-progress {
+      margin-top: 16px;
+      padding: 16px 18px;
+      border: 1px solid rgba(37, 99, 235, 0.22);
+      border-radius: 16px;
+      background: #f6f9ff;
+    }
+
+    .scan-progress[hidden] { display: none; }
+
+    .scan-progress-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+    .scan-progress-title { font-weight: 800; color: #173782; }
+    .scan-progress-time { color: var(--muted); font-size: 13px; white-space: nowrap; }
+    .scan-progress-track { height: 10px; overflow: hidden; border-radius: 999px; background: #dfe9fb; }
+    .scan-progress-bar { width: 0%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2e6cf4, #54a6ff); transition: width .2s ease; }
+    .scan-progress-detail { display: flex; justify-content: space-between; gap: 12px; margin-top: 9px; color: #40516c; font-size: 13px; line-height: 1.5; }
+    .scan-progress-message { margin-top: 7px; color: #5d6d87; font-size: 13px; line-height: 1.5; }
+    button:disabled { cursor: wait; opacity: 0.62; transform: none; box-shadow: none; }
+
     .status-line {
       display: grid;
       gap: 14px;
@@ -517,6 +536,15 @@
               <span class="action-title">扫描 Settings 全页</span>
               <span class="action-copy">逐页巡检 18 个 Settings 分区，输出全页剩余英文报告，适合回归验证。</span>
             </button>
+          </div>
+          <div class="scan-progress" id="scanProgress" hidden aria-live="polite">
+            <div class="scan-progress-head">
+              <span class="scan-progress-title" id="scanProgressTitle">准备扫描</span>
+              <span class="scan-progress-time" id="scanProgressTime">已用时 0 秒</span>
+            </div>
+            <div class="scan-progress-track"><div class="scan-progress-bar" id="scanProgressBar"></div></div>
+            <div class="scan-progress-detail"><span id="scanProgressStep">等待中</span><span id="scanProgressStage">准备中</span></div>
+            <div class="scan-progress-message" id="scanProgressMessage">旧报告会在新报告完成后覆盖。</div>
           </div>
         </section>
 
@@ -766,6 +794,36 @@
       $('error').textContent = error;
       $('errorWrap').style.display = error === '无' ? 'none' : 'block';
       renderAppState(status.appState || {});
+      renderScanProgress(status.scan || {});
+    }
+
+    function formatElapsed(ms) {
+      const seconds = Math.max(0, Math.floor(Number(ms || 0) / 1000));
+      if (seconds < 60) return `已用时 ${seconds} 秒`;
+      return `已用时 ${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒`;
+    }
+
+    function renderScanProgress(scan = {}) {
+      const panel = $('scanProgress');
+      if (!panel) return;
+      const active = !!scan.active;
+      const visible = active || scan.status === 'completed' || scan.status === 'failed';
+      panel.hidden = !visible;
+      if (!visible) return;
+      const total = Number(scan.total || 0);
+      const current = Math.min(Number(scan.current || 0), total);
+      const percent = total > 0 ? Math.round((current / total) * 100) : 0;
+      const stateLabel = scan.status === 'completed' ? '扫描完成' : scan.status === 'failed' ? '扫描失败' : (scan.type ? `正在扫描 ${scan.type}` : '准备扫描');
+      $('scanProgressTitle').textContent = stateLabel;
+      $('scanProgressTime').textContent = formatElapsed(scan.elapsedMs);
+      $('scanProgressBar').style.width = `${percent}%`;
+      $('scanProgressStep').textContent = total > 0 ? `${current}/${total} · ${scan.label || '准备中'}` : (scan.label || '准备中');
+      $('scanProgressStage').textContent = scan.stage || '准备中';
+      $('scanProgressMessage').textContent = scan.message || (scan.status === 'completed' ? '新报告已写入，旧报告已被覆盖。' : '旧报告会在新报告完成后覆盖。');
+      const disabled = active;
+      $('scanCustomize').disabled = disabled;
+      $('scanSettings').disabled = disabled;
+      $('collect').disabled = disabled;
     }
 
     function renderReportStatus(reportStatus) {
@@ -814,12 +872,22 @@
       catch (error) { console.error(error); }
     });
     $('scanCustomize').addEventListener('click', async () => {
-      try { await window.assistant.scanCustomize(); renderReportStatus(await window.assistant.getReportStatus()); }
-      catch (error) { console.error(error); }
+      try {
+        await window.assistant.scanCustomize();
+        renderReportStatus(await window.assistant.getReportStatus());
+      } catch (error) {
+        $('error').textContent = error.message || String(error);
+        $('errorWrap').style.display = 'block';
+      }
     });
     $('scanSettings').addEventListener('click', async () => {
-      try { await window.assistant.scanSettings(); renderReportStatus(await window.assistant.getReportStatus()); }
-      catch (error) { console.error(error); }
+      try {
+        await window.assistant.scanSettings();
+        renderReportStatus(await window.assistant.getReportStatus());
+      } catch (error) {
+        $('error').textContent = error.message || String(error);
+        $('errorWrap').style.display = 'block';
+      }
     });
     $('openReportsDir').addEventListener('click', () => window.assistant.openReportsDir().catch(console.error));
     $('chooseCursorPath').addEventListener('click', async () => {

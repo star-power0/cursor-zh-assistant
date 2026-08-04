@@ -1,6 +1,6 @@
 {
   "name": "cursor-zh-assistant",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Cursor 中文助手：启动真实 Cursor 并注入固定 UI 汉化映射",
   "main": "src/main.js",
   "scripts": {

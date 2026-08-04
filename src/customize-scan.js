@@ -43,6 +43,31 @@ function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+async function waitForMainWorkspace(client, attempts = 40) {
+  const expression = `(() => {
+    const normalize = value => String(value || '').replace(/\\s+/g, ' ').trim();
+    const visible = element => { const rect = element.getBoundingClientRect(); return rect.width > 0 && rect.height > 0 && rect.bottom >= 0 && rect.top <= innerHeight; };
+    const inSettings = !!document.querySelector('.glass-settings-sidebar, [class*=\"settings-sidebar\"], .cursor-settings-pane-outer-wrapper, .cursor-settings-layout-main, .cursor-settings-tab');
+    const customize = Array.from(document.querySelectorAll('.ui-sidebar-menu-button, [role=\"button\"], button')).find(element => visible(element) && [normalize(element.textContent), normalize(element.getAttribute('aria-label')), normalize(element.getAttribute('title'))].includes('Customize') || [normalize(element.textContent), normalize(element.getAttribute('aria-label')), normalize(element.getAttribute('title'))].includes('自定义'));
+    return !inSettings && !!customize;
+  })()`;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    if (await client.evaluate(expression, { timeoutMs: 10000 })) return;
+    await sleep(250);
+  }
+  throw new Error('Cursor 主工作台尚未准备好，无法进入 Customize');
+}
+
+async function clickCustomizeTabWithRetry(client, tab, attempts = 8) {
+  let result = null;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    result = await client.evaluate(clickCustomizeTabExpression(tab), { timeoutMs: 10000 });
+    if (result && result.clicked) return result;
+    await sleep(250);
+  }
+  return result;
+}
+
 async function requestJson(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`HTTP ${response.status}: ${url}`);
@@ -165,10 +190,11 @@ function leaveSettingsExpression() {
       const rect = el.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0 && rect.bottom >= 0 && rect.top <= innerHeight;
     }
-    const inSettings = !!document.querySelector('.glass-settings-sidebar, [class*="settings-sidebar"], .cursor-settings-pane-outer-wrapper, .cursor-settings-layout-main, .cursor-settings-tab');
+    const inSettings = !!document.querySelector('.glass-settings-sidebar, [class*="settings-sidebar"], .cursor-settings-pane-outer-wrapper, .cursor-settings-layout-main, .cursor-settings-tab, [data-action-id="back"]');
     if (!inSettings) return { changed: false, reason: 'not-in-settings' };
     const labels = ['关闭设置', 'Close Settings', '返回', 'Back'];
     const candidates = Array.from(document.querySelectorAll('button, [role="button"], a, .ui-sidebar-menu-button, .ui-button, div, span, [aria-label], [title]'));
+    const directBack = candidates.find(el => el.getAttribute && el.getAttribute('data-action-id') === 'back');
     const returnMatches = candidates
       .filter(visible)
       .filter(el => {
@@ -184,7 +210,7 @@ function leaveSettingsExpression() {
       const values = [normalize(el.textContent), normalize(el.getAttribute && el.getAttribute('aria-label')), normalize(el.getAttribute && el.getAttribute('title'))].filter(Boolean);
       return values.some(value => value === '关闭设置' || value === 'Close Settings');
     });
-    const node = returnMatches[0] || closeMatches[0] || null;
+    const node = directBack || returnMatches.find(el => el.closest('button, [role="button"], a, .ui-sidebar-menu-button, .ui-button')) || closeMatches[0] || null;
     if (!node) return { changed: false, reason: 'control-not-found' };
     const target = node.closest('button, [role="button"], a, .ui-sidebar-menu-button, .ui-button') || node;
     target.click();
@@ -321,6 +347,7 @@ function buildMarkdown(report) {
 }
 
 async function scanCustomizePages(options = {}) {
+  const onProgress = typeof options.onProgress === 'function' ? options.onProgress : () => {};
   const reportPaths = getCustomizeReportPaths(options.reportsDir);
   ensureReportsDir(reportPaths.reportsDir);
   const config = options.config || readJson(CONFIG_PATH);
@@ -332,8 +359,9 @@ async function scanCustomizePages(options = {}) {
   const pages = [];
 
   try {
+    onProgress({ stage: '打开 Customize', current: 0, total: CUSTOMIZE_TABS.length, label: '打开 Customize', message: '正在进入主工作台' });
     await client.evaluate(leaveSettingsExpression(), { timeoutMs: 10000 });
-    await sleep(700);
+    await waitForMainWorkspace(client);
     const openCustomize = await client.evaluate(clickByLabelsExpression(['Customize', '自定义']), { timeoutMs: 10000 });
     if (!openCustomize || !openCustomize.clicked) {
       throw new Error('请先打开 Cursor 主界面，并确保左侧存在“自定义 / Customize”入口');
@@ -341,7 +369,8 @@ async function scanCustomizePages(options = {}) {
     await sleep(500);
 
     for (const tab of CUSTOMIZE_TABS) {
-      const click = await client.evaluate(clickCustomizeTabExpression(tab), { timeoutMs: 10000 });
+      onProgress({ stage: '切换页签', current: pages.length, total: CUSTOMIZE_TABS.length, label: tab.label, message: `正在扫描 ${tab.label}` });
+      const click = await clickCustomizeTabWithRetry(client, tab);
       if (!click || !click.clicked) {
         pages.push({
           key: tab.key,
@@ -352,6 +381,7 @@ async function scanCustomizePages(options = {}) {
           total: 0,
           items: []
         });
+        onProgress({ stage: '扫描页面', current: pages.length, total: CUSTOMIZE_TABS.length, label: tab.label, message: `${tab.label} 未找到，已跳过` });
         continue;
       }
       await sleep(700);
@@ -363,9 +393,15 @@ async function scanCustomizePages(options = {}) {
         total: Array.isArray(items) ? items.length : 0,
         items: Array.isArray(items) ? items : []
       });
+      onProgress({ stage: '扫描页面', current: pages.length, total: CUSTOMIZE_TABS.length, label: tab.label, message: `${tab.label} 扫描完成` });
     }
   } finally {
     client.close();
+  }
+
+  const failedPages = pages.filter(pageResult => !pageResult.clicked);
+  if (failedPages.length > 0) {
+    throw new Error(`Customize 扫描未完成：${failedPages.map(pageResult => pageResult.tabLabel).join('、')}`);
   }
 
   const allItems = pages.flatMap(pageResult => pageResult.items || []);
