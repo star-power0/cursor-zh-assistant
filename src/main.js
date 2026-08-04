@@ -35,7 +35,7 @@ let status = {
   lastInject: '尚未注入',
   lastError: '',
   injectedTargets: 0,
-  scan: { status: 'idle', active: false, type: '', stage: '', current: 0, total: 0, label: '', elapsedMs: 0, message: '' }
+  scan: { status: 'idle', active: false, type: '', stage: '', current: 0, total: 0, label: '', elapsedMs: 0, message: '', reportsDir: '' }
 };
 let activeScan = null;
 let scanTimer = null;
@@ -135,11 +135,11 @@ function publishScan(scanPatch, errorMessage = null) {
   sendStatus();
 }
 
-function beginScan(type, total) {
-  if (activeScan) throw new Error(`${activeScan.type} 扫描正在进行，请等待完成`);
-  activeScan = { type, total, startedAt: Date.now() };
-  status = { ...status, lastInject: `正在扫描 ${type}...` };
-  publishScan({ status: 'running', active: true, type, stage: '准备中', current: 0, total, label: '准备中', elapsedMs: 0, message: '正在准备扫描，旧报告会在新报告完成后覆盖' }, '');
+function beginScan(type, total, reportsDir) {
+ if (activeScan) throw new Error(`${activeScan.type} 扫描正在进行，请等待完成`);
+  activeScan = { type, total, reportsDir, startedAt: Date.now() };
+ status = { ...status, lastInject: `正在扫描 ${type}...` };
+  publishScan({ status: 'running', active: true, type, stage: '准备中', current: 0, total, label: '准备中', elapsedMs: 0, reportsDir, message: '正在准备扫描，旧报告会在新报告完成后覆盖' }, '');
   scanTimer = setInterval(() => {
     if (!activeScan) return;
     publishScan({ elapsedMs: Date.now() - activeScan.startedAt });
@@ -155,7 +155,7 @@ function finishScan(progress) {
   if (!activeScan) return;
   const scan = activeScan;
   clearScanTimer();
-  publishScan({ ...progress, status: 'completed', active: false, type: scan.type, total: scan.total, elapsedMs: Date.now() - scan.startedAt });
+  publishScan({ ...progress, status: 'completed', active: false, type: scan.type, total: scan.total, reportsDir: scan.reportsDir, elapsedMs: Date.now() - scan.startedAt });
   activeScan = null;
 }
 
@@ -164,7 +164,7 @@ function failScan(error) {
   const scan = activeScan;
   const message = error && error.message ? error.message : String(error);
   clearScanTimer();
-  publishScan({ status: 'failed', active: false, type: scan.type, stage: '扫描失败', label: '扫描失败', message, elapsedMs: Date.now() - scan.startedAt }, message);
+  publishScan({ status: 'failed', active: false, type: scan.type, stage: '扫描失败', label: '扫描失败', reportsDir: scan.reportsDir, message, elapsedMs: Date.now() - scan.startedAt }, message);
   activeScan = null;
 }
 
@@ -361,7 +361,7 @@ async function collectUnknownEnglish() {
 
 async function scanCustomize() {
   const config = getConfig();
-  beginScan('Customize', 7);
+  beginScan('Customize', 7, config.reportsDir);
   try {
     const report = await scanCustomizePages({
       config,
@@ -387,7 +387,7 @@ async function scanCustomize() {
 
 async function scanSettings() {
   const config = getConfig();
-  beginScan('Settings', 18);
+  beginScan('Settings', 18, config.reportsDir);
   try {
     const report = await scanSettingsPages({
       config,

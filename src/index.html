@@ -316,8 +316,11 @@
     .scan-progress-time { color: var(--muted); font-size: 13px; white-space: nowrap; }
     .scan-progress-track { height: 10px; overflow: hidden; border-radius: 999px; background: #dfe9fb; }
     .scan-progress-bar { width: 0%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2e6cf4, #54a6ff); transition: width .2s ease; }
-    .scan-progress-detail { display: flex; justify-content: space-between; gap: 12px; margin-top: 9px; color: #40516c; font-size: 13px; line-height: 1.5; }
-    .scan-progress-message { margin-top: 7px; color: #5d6d87; font-size: 13px; line-height: 1.5; }
+   .scan-progress-detail { display: flex; justify-content: space-between; gap: 12px; margin-top: 9px; color: #40516c; font-size: 13px; line-height: 1.5; }
+   .scan-progress-message { margin-top: 7px; color: #5d6d87; font-size: 13px; line-height: 1.5; }
+    .scan-progress-path { display: flex; align-items: center; gap: 8px; margin-top: 9px; color: #40516c; font-size: 13px; line-height: 1.5; }
+    .scan-progress-path code { min-width: 0; overflow-wrap: anywhere; color: #183256; }
+    .scan-progress-open { flex: 0 0 auto; padding: 5px 9px; }
     button:disabled { cursor: wait; opacity: 0.62; transform: none; box-shadow: none; }
 
     .status-line {
@@ -544,7 +547,8 @@
             </div>
             <div class="scan-progress-track"><div class="scan-progress-bar" id="scanProgressBar"></div></div>
             <div class="scan-progress-detail"><span id="scanProgressStep">等待中</span><span id="scanProgressStage">准备中</span></div>
-            <div class="scan-progress-message" id="scanProgressMessage">旧报告会在新报告完成后覆盖。</div>
+           <div class="scan-progress-message" id="scanProgressMessage">旧报告会在新报告完成后覆盖。</div>
+            <div class="scan-progress-path"><span>报告目录：</span><code id="scanProgressPath">读取中</code><button class="action-plain scan-progress-open" id="scanProgressOpen">打开</button></div>
           </div>
         </section>
 
@@ -819,7 +823,8 @@
       $('scanProgressBar').style.width = `${percent}%`;
       $('scanProgressStep').textContent = total > 0 ? `${current}/${total} · ${scan.label || '准备中'}` : (scan.label || '准备中');
       $('scanProgressStage').textContent = scan.stage || '准备中';
-      $('scanProgressMessage').textContent = scan.message || (scan.status === 'completed' ? '新报告已写入，旧报告已被覆盖。' : '旧报告会在新报告完成后覆盖。');
+     $('scanProgressMessage').textContent = scan.message || (scan.status === 'completed' ? '新报告已写入，旧报告已被覆盖。' : '旧报告会在新报告完成后覆盖。');
+      $('scanProgressPath').textContent = scan.reportsDir || '等待扫描目录';
       const disabled = active;
       $('scanCustomize').disabled = disabled;
       $('scanSettings').disabled = disabled;
@@ -889,7 +894,8 @@
         $('errorWrap').style.display = 'block';
       }
     });
-    $('openReportsDir').addEventListener('click', () => window.assistant.openReportsDir().catch(console.error));
+   $('openReportsDir').addEventListener('click', () => window.assistant.openReportsDir().catch(console.error));
+    $('scanProgressOpen').addEventListener('click', () => window.assistant.openReportsDir().catch(console.error));
     $('chooseCursorPath').addEventListener('click', async () => {
       const config = await window.assistant.chooseCursorPath();
       $('cursorPath').textContent = config.cursorPath || '未探测到 Cursor.exe，请点击“选择 Cursor.exe”手动指定';
