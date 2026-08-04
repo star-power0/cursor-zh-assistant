@@ -19,7 +19,7 @@ const CUSTOMIZE_TABS = [
   { key: 'plugins', label: '插件', labels: ['Plugins', '插件'] },
   { key: 'mcps', label: 'MCP', labels: ['MCPs', 'MCP', 'MCP Servers'] },
   { key: 'skills', label: '技能', labels: ['Skills', '技能'] },
-  { key: 'subagents', label: '子 Agent', labels: ['Subagents', 'Sub Agents', 'Sub Agent', '子 Agent'] },
+  { key: 'subagents', tabKey: 'agents', label: '子 Agent', labels: ['Subagents', 'Sub Agents', 'Sub Agent', '子 Agent'] },
   { key: 'rules', label: '规则', labels: ['Rules', '规则'] },
   { key: 'commands', label: '命令', labels: ['Commands', '命令'] },
   { key: 'hooks', label: '钩子', labels: ['Hooks', 'Hook', '钩子'] }
@@ -28,7 +28,7 @@ const CUSTOMIZE_TABS = [
 const PRESERVED_TERMS = [
   'Agent', 'Agents', 'Beta', 'BETA', 'Chat', 'CLI', 'Cursor', 'CursorWorkspace', 'Git', 'GitHub',
   'Home', 'HTTP/2', 'MCP', 'MCPs', 'OpenAI', 'Anthropic', 'Google', 'Azure OpenAI', 'AWS Bedrock',
-  'Pro', 'Tab', 'Tabs', 'Auto', 'JSON', 'Markdown', 'Marketplace', 'Documentation', 'qiang huang'
+  'Pro', 'Tab', 'Tabs', 'Auto', 'JSON', 'Markdown', 'Marketplace', 'Documentation', 'Model Context Protocol', 'Figma', 'Linear', 'Notion', 'qiang huang'
 ];
 
 function ensureReportsDir(reportsDir) {
@@ -126,7 +126,7 @@ function clickByLabelsExpression(labels) {
       return rect.width > 0 && rect.height > 0 && rect.bottom >= 0 && rect.top <= innerHeight;
     }
     function candidates() {
-      return Array.from(document.querySelectorAll('button, [role="tab"], [role="button"], label, div, span, [aria-label], [title]'));
+      return Array.from(document.querySelectorAll('button, [role="tab"], [role="button"], .ui-sidebar-menu-button, .ui-button, label, div, span, [aria-label], [title]'));
     }
     function exact(el) {
       const values = [
@@ -139,7 +139,9 @@ function clickByLabelsExpression(labels) {
       return rect.width <= 320 && rect.height <= 100;
     }
     const matches = candidates().filter(visible).filter(exact);
-    const node = matches.find(el => el.closest('button, [role="tab"], [role="button"], .ui-pill')) || matches[0] || null;
+    const clickable = el => el.closest('button, [role="tab"], [role="button"], .ui-sidebar-menu-button, .ui-button, .ui-pill') || el;
+    const targets = Array.from(new Set(matches.map(clickable)));
+    const node = targets.find(el => labels.includes(normalize(el.textContent || el.getAttribute('aria-label') || el.getAttribute('title')))) || targets[0] || null;
     const available = Array.from(new Set(candidates()
       .filter(visible)
       .flatMap(el => [
@@ -150,7 +152,7 @@ function clickByLabelsExpression(labels) {
       .filter(text => text && text.length <= 60)))
       .slice(0, 80);
     if (!node) return { clicked: false, available };
-    const target = node.closest('button, [role="tab"], [role="button"], .ui-pill') || node;
+    const target = clickable(node);
     target.click();
     return { clicked: true, text: normalize(target.textContent || target.getAttribute('aria-label') || target.getAttribute('title') || node.textContent) };
   })()`;
@@ -166,8 +168,8 @@ function leaveSettingsExpression() {
     const inSettings = !!document.querySelector('.glass-settings-sidebar, [class*="settings-sidebar"], .cursor-settings-pane-outer-wrapper, .cursor-settings-layout-main, .cursor-settings-tab');
     if (!inSettings) return { changed: false, reason: 'not-in-settings' };
     const labels = ['关闭设置', 'Close Settings', '返回', 'Back'];
-    const candidates = Array.from(document.querySelectorAll('button, [role="button"], a, div, span, [aria-label], [title]'));
-    const matches = candidates
+    const candidates = Array.from(document.querySelectorAll('button, [role="button"], a, .ui-sidebar-menu-button, .ui-button, div, span, [aria-label], [title]'));
+    const returnMatches = candidates
       .filter(visible)
       .filter(el => {
         const values = [
@@ -175,16 +177,38 @@ function leaveSettingsExpression() {
           normalize(el.getAttribute && el.getAttribute('aria-label')),
           normalize(el.getAttribute && el.getAttribute('title'))
         ].filter(Boolean);
-        return values.some(value => labels.includes(value));
-      });
-    const node = matches.find(el => {
-      const value = normalize(el.getAttribute && el.getAttribute('aria-label')) || normalize(el.textContent);
-      return value === '关闭设置' || value === 'Close Settings';
-    }) || matches[0] || null;
+        return values.some(value => value === '返回' || value === 'Back');
+      })
+      .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+    const closeMatches = candidates.filter(visible).filter(el => {
+      const values = [normalize(el.textContent), normalize(el.getAttribute && el.getAttribute('aria-label')), normalize(el.getAttribute && el.getAttribute('title'))].filter(Boolean);
+      return values.some(value => value === '关闭设置' || value === 'Close Settings');
+    });
+    const node = returnMatches[0] || closeMatches[0] || null;
     if (!node) return { changed: false, reason: 'control-not-found' };
-    const target = node.closest('button, [role="button"], a') || node;
+    const target = node.closest('button, [role="button"], a, .ui-sidebar-menu-button, .ui-button') || node;
     target.click();
     return { changed: true, source: normalize(target.textContent || target.getAttribute('aria-label') || target.getAttribute('title') || node.textContent) };
+  })()`;
+}
+
+function clickCustomizeTabExpression(tab) {
+  const tabKey = tab.tabKey || tab.key;
+  return `(() => {
+    const normalize = value => String(value || '').replace(/\\s+/g, ' ').trim();
+    const visible = element => {
+      const rect = element.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 && rect.bottom >= 0 && rect.top <= innerHeight;
+    };
+    const direct = document.querySelector('[data-customize-manage-tab-id=\"${tabKey}\"]');
+    if (direct && visible(direct)) {
+      direct.click();
+      return { clicked: true, text: normalize(direct.textContent), source: 'data-customize-manage-tab-id' };
+    }
+    return {
+      clicked: false,
+      available: Array.from(document.querySelectorAll('[data-customize-manage-tab-id]')).filter(visible).map(element => normalize(element.textContent))
+    };
   })()`;
 }
 
@@ -220,6 +244,8 @@ function collectCustomizeExpression(tabKey, tabLabel) {
       if (/^[a-z0-9-]+ options$/i.test(text)) return true;
       if (/^[a-z0-9-]{2,}$/i.test(text) && !/[A-Z]/.test(text) && !/\s/.test(text)) return true;
       if (/^(Anthony Fu|You MUST|Use when facing)/.test(text)) return true;
+      if (/^Browse 市场$/.test(text)) return true;
+      if (/^Model Context Protocol 服务器/.test(text)) return true;
       if (/^[A-Za-z0-9_-]+(?=[A-Z])/.test(text) && /[一-龥]/.test(text)) return true;
       const chineseCount = (text.match(/[一-龥]/g) || []).length;
       const englishCount = (text.match(/[A-Za-z]/g) || []).length;
@@ -227,6 +253,7 @@ function collectCustomizeExpression(tabKey, tabLabel) {
       return false;
     }
     function push(text, el, source) {
+      if (${JSON.stringify(tabKey)} === 'skills') return;
       const normalized = normalize(text);
       if (isNoise(normalized) || values.has(normalized)) return;
       values.set(normalized, {
@@ -314,7 +341,7 @@ async function scanCustomizePages(options = {}) {
     await sleep(500);
 
     for (const tab of CUSTOMIZE_TABS) {
-      const click = await client.evaluate(clickByLabelsExpression(tab.labels), { timeoutMs: 10000 });
+      const click = await client.evaluate(clickCustomizeTabExpression(tab), { timeoutMs: 10000 });
       if (!click || !click.clicked) {
         pages.push({
           key: tab.key,

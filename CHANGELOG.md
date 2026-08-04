@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-08-04 · v0.1.4
+
+- 修复 Cursor 3.14.7 Customize 扫描在重复注入后破坏导航 DOM 的问题：带子元素的容器不再被整体替换为纯文本。
+- Customize 全页扫描改用 Cursor 新版稳定的 `data-customize-manage-tab-id` 属性切换页签，并兼容子 Agent 页实际使用的 `agents` 标识。
+- 补齐 Cursor 更新后 Settings 新增固定 UI 文案，包括 Agent 工具批准、MCP 工具保护、语音提交、第三方导入、Beta 续接等设置。
+- 补齐 `IDE`、`Add`、`Browse`、`Close toast`、账户加载提示及 Customize 插件说明翻译。
+- 实测 Cursor 3.14.7：Customize 7/7 页签点击成功且固定 UI 英文剩余 0 条；Settings 18/18 分区点击成功，剩余项仅为模型名、Gmail 和 LSP。
+- 版本更新为 `0.1.4`，发布包文件名同步更新。
+
 ## 2026-08-04 · v0.1.2
 
 - 修复 `report:unknown` 输出路径：当前页未翻英文报告统一写入开发环境的 `reports/unknown-english-report.json`，不再落在项目根目录。

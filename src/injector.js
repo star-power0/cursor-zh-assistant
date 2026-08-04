@@ -157,6 +157,7 @@ function buildInjectionScript(translations) {
 
     function translateElementText(element) {
       if (!element || element.nodeType !== Node.ELEMENT_NODE || shouldSkipText(element)) return false;
+      if (element.children && element.children.length > 0) return false;
       const text = element.textContent && element.textContent.trim();
       const mapped = getTextMap()[text] || sidebarTitleTranslation(element, text) || ruleTranslation(text);
       if (!mapped) return false;

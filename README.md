@@ -61,7 +61,7 @@ Cursor 中文助手会：
 - 首次使用教程引导
 - 主界面内可随时重新打开教程与协议
 
-### 路径与配置体验（v0.1.3）
+### 路径与配置体验（v0.1.4）
 
 - 新增“选择 Cursor.exe”按钮
 - 安装版与便携版区分数据目录策略
@@ -91,7 +91,7 @@ Cursor 中文助手会：
 
 从 Release 下载：
 
-- `cursor-zh-assistant-setup-v0.1.3.exe`
+- `cursor-zh-assistant-setup-v0.1.4.exe`
 
 双击安装后启动即可。
 
@@ -107,7 +107,7 @@ Cursor 中文助手会：
 
 从 Release 下载：
 
-- `cursor-zh-assistant-portable-v0.1.3.exe`
+- `cursor-zh-assistant-portable-v0.1.4.exe`
 
 双击直接运行即可。
 
@@ -290,8 +290,14 @@ npm run dist
 
 当前 Release 主要提供：
 
-- `cursor-zh-assistant-setup-v0.1.3.exe`
-- `cursor-zh-assistant-portable-v0.1.3.exe`
+- `cursor-zh-assistant-setup-v0.1.4.exe`
+- `cursor-zh-assistant-portable-v0.1.4.exe`
+
+本次 Cursor 3.14.7 回归验证：
+
+- Customize 7/7 个页签点击成功，固定 UI 英文剩余 0 条。
+- Settings 18/18 个分区点击成功，剩余项仅为模型名 `Cursor Grok 4.5`、`Fable 5`、`High Fast`、插件名 `Gmail` 和技术缩写 `LSP`。
+- 全页报告写入 `reports/customize-report.json`、`reports/customize-report.md`、`reports/settings-report.json` 和 `reports/settings-report.md`。
 
 ---
 
