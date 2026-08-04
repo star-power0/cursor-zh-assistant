@@ -17,19 +17,21 @@ function getSettingsReportPaths(reportsDir = path.join(ROOT, 'reports')) {
 
 const SETTINGS_PAGES = [
   { key: 'general', label: '通用', labels: ['General', '通用'] },
+  { key: 'profile', label: '个人资料', labels: ['Profile', '个人资料'] },
   { key: 'appearance', label: '外观', labels: ['Appearance', '外观'] },
   { key: 'plan-usage', label: '套餐与用量', labels: ['Plan & Usage', '套餐与用量'] },
   { key: 'agents', label: '智能体', labels: ['Agents', 'Agent', '智能体'] },
   { key: 'tab', label: 'Tab', labels: ['Tab'] },
   { key: 'models', label: '模型', labels: ['Models', '模型'] },
   { key: 'cloud-agents', label: '云端 Agent', labels: ['Cloud Agents', '云端 Agent', '云端 Agents'] },
+  { key: 'git-prs', label: 'Git 与 PR', labels: ['Git & PRs', 'Git 与 PR'] },
   { key: 'worktrees', label: '工作树', labels: ['Worktrees', '工作树'] },
   { key: 'plugins', label: '插件', labels: ['Plugins', '插件'] },
   { key: 'rules-skills-subagents', label: '规则、技能、子 Agent', labels: ['Rules, Skills, Subagents', '规则、技能、子 Agent'] },
   { key: 'tools-mcps', label: '工具与 MCP', labels: ['Tools & MCPs', '工具与 MCP'] },
   { key: 'hooks', label: '钩子', labels: ['Hooks', 'Hook', 'Hooks', '钩子'] },
-  { key: 'indexing', label: '索引', labels: ['Indexing', '索引'] },
-  { key: 'network', label: '网络', labels: ['Network', '网络'] },
+  { key: 'browser-network', label: '浏览器与网络', labels: ['Browser & Network', '浏览器与网络'] },
+  { key: 'code-intelligence', label: '代码智能', labels: ['Code Intelligence', '代码智能'] },
   { key: 'beta', label: 'Beta', labels: ['Beta'] },
   { key: 'docs', label: '文档', labels: ['Docs', '文档'] }
 ];
@@ -135,9 +137,18 @@ function ensureSettingsOpenExpression() {
       return rect.width > 0 && rect.height > 0 && rect.bottom >= 0 && rect.top <= innerHeight;
     }
     function hasSidebar() {
-      return !!document.querySelector('.glass-settings-sidebar, [class*="settings-sidebar"]');
+      return !!document.querySelector('.glass-settings-sidebar, [class*="settings-sidebar"], .cursor-settings-pane-outer-wrapper, .cursor-settings-layout-main, .cursor-settings-tab');
     }
     if (hasSidebar()) return { opened: true, source: 'already-open' };
+    const direct = Array.from(document.querySelectorAll('button, [role="button"], [aria-label], [title]'))
+      .find(el => {
+        const values = [normalize(el.getAttribute && el.getAttribute('aria-label')), normalize(el.getAttribute && el.getAttribute('title'))];
+        return values.includes('Open Cursor Settings') || values.includes('Open Settings');
+      });
+    if (direct) {
+      (direct.closest('button, [role="button"]') || direct).click();
+      return { opened: true, source: 'aria-label' };
+    }
     const labels = ['Settings', '设置'];
     const candidates = Array.from(document.querySelectorAll('button, [role="button"], a, div, span, [aria-label], [title]'));
     const matches = candidates
@@ -176,13 +187,12 @@ function clickByLabelsExpression(labels) {
     const labels = ${JSON.stringify(labels)}.map(v => String(v || '').replace(/\\s+/g, ' ').trim());
     function normalize(v) { return String(v || '').replace(/\\s+/g, ' ').trim(); }
     function visible(el) { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom >= 0 && r.top <= innerHeight; }
-    function sidebar() { return document.querySelector('.glass-settings-sidebar') || document.querySelector('[class*="settings-sidebar"]') || document.body; }
+    function sidebar() { return document.querySelector('.cursor-settings-pane-outer-wrapper, .glass-settings-sidebar, [class*="settings-sidebar"], .glass-sidebar-docked') || document.body; }
     function buttons() { return Array.from(sidebar().querySelectorAll('.ui-sidebar-menu-button, [role="button"], [tabindex]')); }
-    function textNodes() { return Array.from(sidebar().querySelectorAll('div, span')).filter(el => normalize(el.textContent).length <= 40 && (el.children.length === 0 || labels.includes(normalize(el.textContent)))); }
+    function textNodes() { return Array.from(sidebar().querySelectorAll('div, span')).filter(el => normalize(el.textContent).length <= 80 && (el.children.length === 0 || labels.includes(normalize(el.textContent)))); }
     function isExactCandidate(el) {
-      const text = normalize(el.textContent);
-      if (!labels.includes(text)) return false;
-      if (text.length > 40) return false;
+      const values = [normalize(el.textContent), normalize(el.getAttribute && el.getAttribute('aria-label')), normalize(el.getAttribute && el.getAttribute('title'))].filter(Boolean);
+      if (!values.some(value => labels.includes(value))) return false;
       const r = el.getBoundingClientRect();
       return r.width < 260 && r.height < 60;
     }

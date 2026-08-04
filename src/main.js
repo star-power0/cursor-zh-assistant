@@ -136,6 +136,9 @@ async function launchCursor() {
     `--remote-debugging-port=${config.debugPort}`,
     '--remote-debugging-address=127.0.0.1'
   ];
+  if (config.workspacePath && fs.existsSync(config.workspacePath)) {
+    args.unshift(config.workspacePath);
+  }
   const childEnv = { ...process.env };
   delete childEnv.ELECTRON_RUN_AS_NODE;
   const child = spawn(config.cursorPath, args, {
@@ -379,6 +382,20 @@ async function chooseCursorPath() {
   return config;
 }
 
+async function chooseWorkspacePath() {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: '选择 Cursor 工作区',
+    properties: ['openDirectory']
+  });
+  if (result.canceled || !result.filePaths || result.filePaths.length === 0) {
+    return getConfig();
+  }
+  const selectedPath = result.filePaths[0];
+  const config = updateRuntimeConfig(app, { workspacePath: selectedPath });
+  setInfo({ lastInject: '已更新 Cursor 工作区：' + selectedPath });
+  return config;
+}
+
 ipcMain.handle('get-status', () => ({ ...status, appState: getPublicState() }));
 ipcMain.handle('launch-cursor', () => launchCursor());
 ipcMain.handle('inject', () => injectAllTargets());
@@ -386,6 +403,7 @@ ipcMain.handle('get-config', () => getConfig());
 ipcMain.handle('get-report-status', () => getReportStatus());
 ipcMain.handle('open-reports-dir', () => openReportsDir());
 ipcMain.handle('choose-cursor-path', () => chooseCursorPath());
+ipcMain.handle('choose-workspace-path', () => chooseWorkspacePath());
 ipcMain.handle('get-app-state', () => getPublicState());
 ipcMain.handle('accept-agreement', () => updateAppState({ acceptedAgreement: true }));
 ipcMain.handle('complete-onboarding', () => updateAppState({ finishedOnboarding: true }));

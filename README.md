@@ -61,11 +61,12 @@ Cursor 中文助手会：
 - 首次使用教程引导
 - 主界面内可随时重新打开教程与协议
 
-### 路径与配置体验（v0.1.2）
+### 路径与配置体验（v0.1.3）
 
 - 新增“选择 Cursor.exe”按钮
 - 安装版与便携版区分数据目录策略
 - 主界面直接显示运行时配置文件、数据目录与运行模式
+- 新增“选择工作区目录”，启动 Cursor 时自动打开该工作区，保证全页巡检从主工作台开始
 
 ---
 
@@ -90,7 +91,7 @@ Cursor 中文助手会：
 
 从 Release 下载：
 
-- `cursor-zh-assistant-setup-v0.1.2.exe`
+- `cursor-zh-assistant-setup-v0.1.3.exe`
 
 双击安装后启动即可。
 
@@ -106,7 +107,7 @@ Cursor 中文助手会：
 
 从 Release 下载：
 
-- `cursor-zh-assistant-portable-v0.1.2.exe`
+- `cursor-zh-assistant-portable-v0.1.3.exe`
 
 双击直接运行即可。
 
@@ -199,6 +200,7 @@ JSON 报告里会记录 `generatedAt`、`reportsDir`、`jsonPath` 和 `markdownP
 ```json
 {
   "cursorPath": "",
+  "workspacePath": "",
   "debugPort": 39228,
   "autoLaunchCursor": true,
   "autoInject": true
@@ -208,6 +210,7 @@ JSON 报告里会记录 `generatedAt`、`reportsDir`、`jsonPath` 和 `markdownP
 说明：
 
 - `cursorPath`：真实 `Cursor.exe` 路径；为空时会尝试自动探测，也可以在主界面手动选择
+- `workspacePath`：启动 Cursor 时自动打开的工作区目录；也可以在主界面点击“选择工作区目录”指定
 - `debugPort`：本地调试端口
 - `autoLaunchCursor`：启动助手时是否自动启动 Cursor
 - `autoInject`：当前版本保留字段，后续可继续扩展
@@ -232,6 +235,14 @@ npm run verify:settings-detail
 npm run verify:menus
 npm run report:unknown
 ```
+
+升级 Cursor 后建议按顺序执行：
+
+1. 启动助手并确认 Cursor 工作区已打开
+2. 执行 `npm run inject`
+3. 执行 `npm run collect:settings`
+4. 执行 `npm run scan:customize`
+5. 查看 `reports/settings-report.md` 与 `reports/customize-report.md`
 
 ### 打包
 
@@ -271,7 +282,7 @@ npm run dist
 
 助手会自动尝试常见安装目录、`Cursor.exe`、`cursor` 命令所在目录，以及 PATH 中的 Cursor 启动命令。若仍未找到，可在主界面点击“选择 Cursor.exe”。
 
-当前巡检依赖 Cursor 的本地 CDP 调试端口；如果端口未开放、Cursor 已由普通快捷方式启动，或页面仍未加载完成，报告不会生成，主界面会在错误区域显示原因。
+当前巡检依赖 Cursor 的本地 CDP 调试端口；助手启动 Cursor 时会自动带上配置的工作区路径，避免落在 Agents 欢迎页。如果端口未开放或页面仍未加载完成，报告不会生成，主界面会在错误区域显示原因。
 
 ---
 
@@ -279,8 +290,8 @@ npm run dist
 
 当前 Release 主要提供：
 
-- `cursor-zh-assistant-setup-v0.1.2.exe`
-- `cursor-zh-assistant-portable-v0.1.2.exe`
+- `cursor-zh-assistant-setup-v0.1.3.exe`
+- `cursor-zh-assistant-portable-v0.1.3.exe`
 
 ---
 

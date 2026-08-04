@@ -515,7 +515,7 @@
             </button>
             <button class="action-outline" id="scanSettings">
               <span class="action-title">扫描 Settings 全页</span>
-              <span class="action-copy">逐页巡检 16 个 Settings 分区，输出全页剩余英文报告，适合回归验证。</span>
+              <span class="action-copy">逐页巡检 18 个 Settings 分区，输出全页剩余英文报告，适合回归验证。</span>
             </button>
           </div>
         </section>
@@ -566,6 +566,13 @@
               <code id="cursorPath">读取中</code>
               <div class="aux-actions" style="margin-top:10px;">
                 <button class="action-plain" id="chooseCursorPath">选择 Cursor.exe</button>
+              </div>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Cursor 工作区</span>
+              <code id="workspacePath">读取中</code>
+              <div class="aux-actions" style="margin-top:10px;">
+                <button class="action-plain" id="chooseWorkspacePath">选择工作区目录</button>
               </div>
             </div>
             <div class="meta-item">
@@ -790,6 +797,7 @@
         window.assistant.getReportStatus()
       ]);
       $('cursorPath').textContent = config.cursorPath || '未探测到 Cursor.exe，请点击“选择 Cursor.exe”手动指定';
+      $('workspacePath').textContent = config.workspacePath || '未指定，启动时不会自动打开项目工作区';
       $('port').textContent = config.debugPort;
       $('configFilePath').textContent = config.configFilePath || '读取中';
       $('bundledConfigPath').textContent = config.bundledConfigPath || '读取中';
@@ -821,6 +829,10 @@
       $('bundledConfigPath').textContent = config.bundledConfigPath || '读取中';
       $('dataRoot').textContent = config.dataRoot || '读取中';
       $('runtimeMode').textContent = config.isPortableRuntime ? '便携模式（数据跟随 exe）' : '安装模式（数据保存在用户目录）';
+    });
+    $('chooseWorkspacePath').addEventListener('click', async () => {
+      const config = await window.assistant.chooseWorkspacePath();
+      $('workspacePath').textContent = config.workspacePath || '未指定，启动时不会自动打开项目工作区';
     });
 
     $('openOnboarding').addEventListener('click', () => showOverlay('onboarding'));

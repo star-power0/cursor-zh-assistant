@@ -139,7 +139,7 @@ function clickByLabelsExpression(labels) {
       return rect.width <= 320 && rect.height <= 100;
     }
     const matches = candidates().filter(visible).filter(exact);
-    const node = matches.find(el => el.closest('button, [role="tab"], [role="button"]')) || matches[0] || null;
+    const node = matches.find(el => el.closest('button, [role="tab"], [role="button"], .ui-pill')) || matches[0] || null;
     const available = Array.from(new Set(candidates()
       .filter(visible)
       .flatMap(el => [
@@ -150,7 +150,7 @@ function clickByLabelsExpression(labels) {
       .filter(text => text && text.length <= 60)))
       .slice(0, 80);
     if (!node) return { clicked: false, available };
-    const target = node.closest('button, [role="tab"], [role="button"]') || node;
+    const target = node.closest('button, [role="tab"], [role="button"], .ui-pill') || node;
     target.click();
     return { clicked: true, text: normalize(target.textContent || target.getAttribute('aria-label') || target.getAttribute('title') || node.textContent) };
   })()`;
@@ -163,7 +163,7 @@ function leaveSettingsExpression() {
       const rect = el.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0 && rect.bottom >= 0 && rect.top <= innerHeight;
     }
-    const inSettings = !!document.querySelector('.glass-settings-sidebar, [class*="settings-sidebar"]');
+    const inSettings = !!document.querySelector('.glass-settings-sidebar, [class*="settings-sidebar"], .cursor-settings-pane-outer-wrapper, .cursor-settings-layout-main, .cursor-settings-tab');
     if (!inSettings) return { changed: false, reason: 'not-in-settings' };
     const labels = ['关闭设置', 'Close Settings', '返回', 'Back'];
     const candidates = Array.from(document.querySelectorAll('button, [role="button"], a, div, span, [aria-label], [title]'));

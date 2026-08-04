@@ -11,6 +11,14 @@
 - 补齐 Cursor 扩展临时禁用提示：`All installed extensions are temporarily disabled.` 与 `Reload and Enable Extensions`。
 - 补充 README 的报告位置、生成条件、命令行入口和 Cursor CDP 调试端口说明。
 
+## 2026-08-04 · v0.1.3
+
+- 修复核心巡检链路：助手启动 Cursor 时自动打开当前项目工作区，避免停在 Agents 欢迎页导致 Customize / Settings 全页扫描无法开始。
+- 兼容 Cursor 3.14.7 新 Settings DOM 结构，更新 Settings 侧栏定位、Settings 入口和返回主工作台逻辑。
+- Customize 扫描从 Settings 页面开始时会先自动返回主工作台，再进入 Customize。
+- 适配 Cursor 3.14.7 Settings 新导航：补齐 Profile、Git & PRs、Browser & Network、Code Intelligence，Settings 全页扫描目标更新为 18 个分区。
+- 实测 Cursor 3.14.7：Settings 18/18 个分区点击成功，Customize 7/7 个入口点击成功；报告分别记录剩余固定 UI 英文 44 条与 245 条。
+
 ## 2026-06-28
 
 - 修复便携版数据目录：新增 portable 运行模式判断，便携版默认把 `config.json`、`app-state.json` 等运行时文件写入 exe 同目录下的 `cursor-zh-assistant-data/`，不再散落到 `AppData\\Roaming`。

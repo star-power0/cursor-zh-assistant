@@ -10,6 +10,7 @@ const PORTABLE_DATA_DIR_NAME = 'cursor-zh-assistant-data';
 
 const DEFAULT_CONFIG = {
   cursorPath: '',
+  workspacePath: '',
   debugPort: 39228,
   autoLaunchCursor: true,
   autoInject: true,
@@ -59,6 +60,17 @@ function getDataRoot(app) {
 
 function getUserConfigPath(app) {
   return path.join(getDataRoot(app), 'config.json');
+}
+
+function detectWorkspacePath() {
+  const candidates = [
+    process.env.CURSOR_WORKSPACE,
+    process.cwd()
+  ].filter(Boolean);
+  return candidates.find(candidate => {
+    if (candidate === process.cwd()) return fileExists(path.join(candidate, 'package.json'));
+    return fileExists(candidate);
+  }) || '';
 }
 
 function getReportsDir(app) {
@@ -123,6 +135,10 @@ function detectCursorPath() {
 
 function buildResolvedConfig(sourceConfig = {}) {
   const merged = { ...DEFAULT_CONFIG, ...sourceConfig };
+  if (!merged.workspacePath) {
+    const detectedWorkspace = detectWorkspacePath();
+    if (detectedWorkspace) merged.workspacePath = detectedWorkspace;
+  }
   if (!fileExists(merged.cursorPath)) {
     const detected = detectCursorPath();
     if (detected) merged.cursorPath = detected;
@@ -169,6 +185,7 @@ module.exports = {
   DEFAULT_CONFIG,
   PORTABLE_DATA_DIR_NAME,
   detectCursorPath,
+  detectWorkspacePath,
   getDataRoot,
   getReportsDir,
   getPortableDataDir,

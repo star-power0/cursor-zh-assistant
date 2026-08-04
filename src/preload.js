@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('assistant', {
   getReportStatus: () => ipcRenderer.invoke('get-report-status'),
   openReportsDir: () => ipcRenderer.invoke('open-reports-dir'),
   chooseCursorPath: () => ipcRenderer.invoke('choose-cursor-path'),
+  chooseWorkspacePath: () => ipcRenderer.invoke('choose-workspace-path'),
   getAppState: () => ipcRenderer.invoke('get-app-state'),
   acceptAgreement: () => ipcRenderer.invoke('accept-agreement'),
   completeOnboarding: () => ipcRenderer.invoke('complete-onboarding'),
