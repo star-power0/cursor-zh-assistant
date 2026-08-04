@@ -8,6 +8,7 @@
 - Customize / Settings JSON 报告新增 `generatedAt`、`reportsDir`、`jsonPath` 和 `markdownPath` 元数据。
 - 自动探测补充 PATH 中的 `cursor` 启动命令，可识别本机 `D:\\cursor\\Cursor.exe` 这类安装位置；仍支持手动选择 `Cursor.exe`。
 - 根据 Cursor 3.14.7 实际当前页报告补齐欢迎页文案：`The best way to code with AI`、`Log In`、`Sign Up`。
+- 补齐 Cursor 扩展临时禁用提示：`All installed extensions are temporarily disabled.` 与 `Reload and Enable Extensions`。
 - 补充 README 的报告位置、生成条件、命令行入口和 Cursor CDP 调试端口说明。
 
 ## 2026-06-28
