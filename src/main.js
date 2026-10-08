@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, dialog, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, nativeTheme, dialog, shell } = require('electron');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -65,6 +65,46 @@ function getPublicState() {
   };
 }
 
+// 标题栏与窗口背景需要和渲染层用同一套颜色，主题切换时一起更新
+const TITLEBAR_COLORS = {
+  light: { color: '#f3f3f3', symbolColor: '#1b1b1b' },
+  dark: { color: '#1b1b1b', symbolColor: '#f5f5f5' }
+};
+
+function getThemePayload() {
+  const source = (appState && appState.themeSource) || 'system';
+  return { source, shouldUseDarkColors: nativeTheme.shouldUseDarkColors };
+}
+
+function applyNativeTheme() {
+  const source = (appState && appState.themeSource) || 'system';
+  nativeTheme.themeSource = source;
+  const colors = TITLEBAR_COLORS[nativeTheme.shouldUseDarkColors ? 'dark' : 'light'];
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    try {
+      mainWindow.setTitleBarOverlay(colors);
+      mainWindow.setBackgroundColor(colors.color);
+    } catch {
+      // 旧版 Windows 不支持标题栏覆盖层，忽略即可
+    }
+  }
+}
+
+function sendTheme() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('theme', getThemePayload());
+  }
+}
+
+function setThemeSource(source) {
+  const allowed = ['system', 'light', 'dark'];
+  const next = allowed.includes(source) ? source : 'system';
+  appState = writeAppState(app, { themeSource: next });
+  applyNativeTheme();
+  sendTheme();
+  return getThemePayload();
+}
+
 function updateAppState(patch) {
   appState = writeAppState(app, patch);
   sendStatus();
@@ -79,14 +119,18 @@ function getAppIcon() {
 
 function createWindow() {
   const icon = getAppIcon();
+  const colors = TITLEBAR_COLORS[nativeTheme.shouldUseDarkColors ? 'dark' : 'light'];
   mainWindow = new BrowserWindow({
-    width: 880,
-    height: 680,
-    minWidth: 820,
-    minHeight: 620,
+    width: 1040,
+    height: 720,
+    minWidth: 900,
+    minHeight: 600,
     title: 'Cursor 中文助手',
     icon: icon || undefined,
-    backgroundColor: '#f4f7fb',
+    backgroundColor: colors.color,
+    // 隐藏系统标题栏，由 titleBarOverlay 绘制原生窗口按钮
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { ...colors, height: 32 },
     webPreferences: {
       preload: path.join(__dirname, 'preload.js')
     }
@@ -468,6 +512,8 @@ async function chooseWorkspacePath() {
 }
 
 ipcMain.handle('get-status', () => ({ ...status, appState: getPublicState() }));
+ipcMain.handle('get-theme', () => getThemePayload());
+ipcMain.handle('set-theme-source', (_event, source) => setThemeSource(source));
 ipcMain.handle('launch-cursor', () => launchCursor());
 ipcMain.handle('inject', () => injectAllTargets());
 ipcMain.handle('get-config', () => getConfig());
@@ -475,7 +521,6 @@ ipcMain.handle('get-report-status', () => getReportStatus());
 ipcMain.handle('open-reports-dir', () => openReportsDir());
 ipcMain.handle('choose-cursor-path', () => chooseCursorPath());
 ipcMain.handle('choose-workspace-path', () => chooseWorkspacePath());
-ipcMain.handle('get-app-state', () => getPublicState());
 ipcMain.handle('accept-agreement', () => updateAppState({ acceptedAgreement: true }));
 ipcMain.handle('complete-onboarding', () => updateAppState({ finishedOnboarding: true }));
 ipcMain.handle('reset-onboarding', () => updateAppState({ finishedOnboarding: false }));
@@ -485,8 +530,14 @@ ipcMain.handle('scan-settings', () => scanSettings());
 
 app.whenReady().then(() => {
   appState = readAppState(app);
+  nativeTheme.themeSource = appState.themeSource || 'system';
   createWindow();
   createTray();
+  // 跟随系统时，系统主题变化需要同步标题栏与页面
+  nativeTheme.on('updated', () => {
+    applyNativeTheme();
+    sendTheme();
+  });
   if (getConfig().autoLaunchCursor) {
     launchCursor().catch(setError);
   }

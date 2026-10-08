@@ -55,13 +55,17 @@ Cursor 中文助手会：
 - 扫描 Customize 全页
 - 扫描 Settings 全页
 
+### 界面结构（v0.2.0）
+
+界面按 Windows 11 桌面工具惯例组织为**左侧导航 + 工作区 + 底部状态栏**，分为「运行 / 巡检 / 报告 / 设置 / 帮助」五个页面，详见下文[界面导航](#界面导航)。
+
 ### 首次使用体验
 
 - 首次启动协议确认
 - 首次使用教程引导
 - 主界面内可随时重新打开教程与协议
 
-### 路径与配置体验（v0.1.6）
+### 路径与配置体验（v0.1.6 起）
 
 - 新增“选择 Cursor.exe”按钮
 - 安装版与便携版区分数据目录策略
@@ -93,7 +97,7 @@ Cursor 中文助手会：
 
 从 Release 下载：
 
-- `cursor-zh-assistant-setup-v0.1.6.exe`
+- `cursor-zh-assistant-setup-v0.2.0.exe`
 
 双击安装后启动即可。
 
@@ -109,7 +113,7 @@ Cursor 中文助手会：
 
 从 Release 下载：
 
-- `cursor-zh-assistant-portable-v0.1.6.exe`
+- `cursor-zh-assistant-portable-v0.2.0.exe`
 
 双击直接运行即可。
 
@@ -130,6 +134,7 @@ Cursor 中文助手会：
 - 运行时配置
 - 首次协议状态
 - 首次引导状态
+- 主题选择
 
 ---
 
@@ -139,12 +144,30 @@ Cursor 中文助手会：
 
 1. 阅读并同意使用协议
 2. 完成首次使用教程
-3. 确认主界面的 Cursor 路径、调试端口、运行时配置文件与数据目录位置
+3. 在“设置”页确认 Cursor 路径、调试端口、运行时配置文件与数据目录位置
 4. 如果提示找不到 Cursor，点击 **选择 Cursor.exe**
-5. 点击“启动 Cursor”
+5. 在“运行”页点击“启动 Cursor”
 6. 如有需要，点击“重新注入中文”
-7. 用“扫描 Customize 全页”或“扫描 Settings 全页”做回归检查
-8. 如仍有漏翻，用“导出当前页未翻英文”定位问题
+7. 在“巡检”页用“扫描 Customize 全页”或“扫描 Settings 全页”做回归检查
+8. 如仍有漏翻，用“当前页未翻英文”定位问题
+
+---
+
+## 界面导航
+
+| 页面 | 内容 |
+|---|---|
+| 运行 | 启动 Cursor、重新注入中文、最近一次动作结果 |
+| 巡检 | 三类扫描任务与实时进度（当前页/总页数、阶段、耗时） |
+| 报告 | 三类报告的路径、生成时间与 Markdown 伴随文件状态 |
+| 设置 | Cursor 路径、工作区、调试端口、数据目录与主题 |
+| 帮助 | 首次使用教程、协议与边界说明、版本信息 |
+
+底部状态栏常驻显示 Cursor 运行状态、当前扫描状态与调试端口，不需要切页就能看到。
+
+### 主题
+
+在“设置 → 外观”中可切换**跟随系统 / 浅色 / 深色**。切换时标题栏、窗口底色与页面同步更新，选择会保存在数据目录的状态文件中，下次启动沿用。
 
 ---
 
@@ -262,6 +285,23 @@ npm run dist
 
 - `dist/`
 
+### 应用图标
+
+图标设计需求与生图提示词见 [`assets/ICON-PROMPTS.md`](assets/ICON-PROMPTS.md)。
+
+拿到正方形 PNG 源图（边长 ≥ 256px）后，用脚本一键生成多尺寸 ico：
+
+```bash
+# 只生成 ico
+node scripts/build-icon.js assets/icon-source.png
+
+# 同时更新应用图标 PNG（界面与托盘使用）
+node scripts/build-icon.js assets/icon-source.png --png
+```
+
+脚本输出 16 / 24 / 32 / 48 / 64 / 128 / 256 共 7 档尺寸到
+`assets/cursor-zh-assistant-icon.ico`，打包配置已指向该文件，无需另行修改。
+
 ---
 
 ## 验证建议
@@ -275,6 +315,8 @@ npm run dist
 - 安装版 exe 启动
 - 便携版 exe 启动
 - 托盘图标正常
+- 五个页面切换正常，底部状态栏信息正确
+- 明暗主题切换后标题栏与页面同步
 - 首次协议与首次引导逻辑正常
 - 便携版数据目录是否正确落到 `cursor-zh-assistant-data/`
 
@@ -298,8 +340,8 @@ npm run dist
 
 当前 Release 主要提供：
 
-- `cursor-zh-assistant-setup-v0.1.6.exe`
-- `cursor-zh-assistant-portable-v0.1.6.exe`
+- `cursor-zh-assistant-setup-v0.2.0.exe`
+- `cursor-zh-assistant-portable-v0.2.0.exe`
 
 本次 Cursor 3.14.7 回归验证：
 

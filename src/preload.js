@@ -14,9 +14,11 @@ contextBridge.exposeInMainWorld('assistant', {
   openReportsDir: () => ipcRenderer.invoke('open-reports-dir'),
   chooseCursorPath: () => ipcRenderer.invoke('choose-cursor-path'),
   chooseWorkspacePath: () => ipcRenderer.invoke('choose-workspace-path'),
-  getAppState: () => ipcRenderer.invoke('get-app-state'),
   acceptAgreement: () => ipcRenderer.invoke('accept-agreement'),
   completeOnboarding: () => ipcRenderer.invoke('complete-onboarding'),
   resetOnboarding: () => ipcRenderer.invoke('reset-onboarding'),
-  onStatus: (callback) => ipcRenderer.on('status', (_event, status) => callback(status))
+  getTheme: () => ipcRenderer.invoke('get-theme'),
+  setThemeSource: (source) => ipcRenderer.invoke('set-theme-source', source),
+  onStatus: (callback) => ipcRenderer.on('status', (_event, status) => callback(status)),
+  onTheme: (callback) => ipcRenderer.on('theme', (_event, theme) => callback(theme))
 });

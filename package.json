@@ -1,6 +1,6 @@
 {
   "name": "cursor-zh-assistant",
-  "version": "0.1.6",
+  "version": "0.2.0",
   "description": "Cursor 中文助手：启动真实 Cursor 并注入固定 UI 汉化映射",
   "main": "src/main.js",
   "scripts": {
@@ -45,6 +45,8 @@
       "scripts/**/*",
       "config/**/*",
       "assets/**/*",
+      "!assets/icon-source.png",
+      "!assets/ICON-PROMPTS.md",
       "package.json",
       "LICENSE",
       "README.md",

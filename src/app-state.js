@@ -6,7 +6,8 @@ const { getDataRoot } = require('./app-config');
 
 const DEFAULT_STATE = {
   acceptedAgreement: false,
-  finishedOnboarding: false
+  finishedOnboarding: false,
+  themeSource: 'system'
 };
 
 function getStateFilePath(app) {

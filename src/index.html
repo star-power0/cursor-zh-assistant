@@ -3,932 +3,552 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:;" />
   <title>Cursor 中文助手</title>
-  <style>
-    :root {
-      color-scheme: light;
-      font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
-      --bg: #f4f7fb;
-      --panel: rgba(255, 255, 255, 0.94);
-      --panel-strong: rgba(255, 255, 255, 0.98);
-      --panel-border: rgba(202, 213, 232, 0.88);
-      --text: #122033;
-      --muted: #58667d;
-      --blue: #2563eb;
-      --blue-deep: #1d4ed8;
-      --blue-soft: #eaf1ff;
-      --gold: #f59e0b;
-      --gold-soft: #fff5dc;
-      --green-soft: #ecfdf3;
-      --green-text: #196c44;
-      --shadow: 0 18px 48px rgba(18, 32, 51, 0.08);
-      --radius-xl: 24px;
-      --radius-lg: 18px;
-      --radius-md: 14px;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      background:
-        radial-gradient(circle at top left, rgba(37, 99, 235, 0.09), transparent 28%),
-        radial-gradient(circle at top right, rgba(59, 130, 246, 0.08), transparent 24%),
-        var(--bg);
-      color: var(--text);
-    }
-
-    button, input, textarea { font: inherit; }
-
-    .app {
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 32px;
-    }
-
-    .shell {
-      background: var(--panel);
-      border: 1px solid var(--panel-border);
-      border-radius: 28px;
-      box-shadow: var(--shadow);
-      overflow: hidden;
-      backdrop-filter: blur(14px);
-    }
-
-    .hero {
-      display: flex;
-      justify-content: space-between;
-      gap: 24px;
-      padding: 30px 32px 24px;
-      border-bottom: 1px solid rgba(216, 225, 240, 0.9);
-      background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(247,250,255,0.92));
-    }
-
-    .hero-main {
-      min-width: 0;
-      flex: 1;
-    }
-
-    .badge-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 12px;
-      border-radius: 999px;
-      background: var(--blue-soft);
-      color: var(--blue-deep);
-      font-size: 14px;
-      font-weight: 700;
-    }
-
-    .badge-success {
-      background: var(--green-soft);
-      color: var(--green-text);
-    }
-
-    h1 {
-      margin: 18px 0 10px;
-      font-size: 38px;
-      line-height: 1.15;
-      letter-spacing: -0.02em;
-    }
-
-    .lead {
-      margin: 0;
-      max-width: 760px;
-      color: var(--muted);
-      font-size: 18px;
-      line-height: 1.85;
-    }
-
-    .hero-side {
-      width: 270px;
-      flex: none;
-      padding: 18px 18px 16px;
-      border: 1px solid rgba(218, 227, 241, 0.92);
-      border-radius: 20px;
-      background: rgba(248, 251, 255, 0.92);
-    }
-
-    .hero-side h2 {
-      margin: 0 0 10px;
-      font-size: 18px;
-    }
-
-    .hero-side p {
-      margin: 0;
-      color: var(--muted);
-      line-height: 1.75;
-      font-size: 15px;
-    }
-
-    .hero-side strong {
-      color: #26354b;
-    }
-
-    .content {
-      padding: 24px 32px 32px;
-      display: grid;
-      gap: 20px;
-    }
-
-    .panel {
-      border: 1px solid rgba(216, 225, 240, 0.95);
-      border-radius: var(--radius-xl);
-      background: rgba(255, 255, 255, 0.94);
-      padding: 22px;
-    }
-
-    .panel-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      margin-bottom: 16px;
-    }
-
-    .panel-title {
-      margin: 0;
-      font-size: 24px;
-    }
-
-    .panel-desc {
-      margin: 6px 0 0;
-      color: var(--muted);
-      line-height: 1.75;
-      font-size: 15px;
-    }
-
-    .hint {
-      padding: 7px 12px;
-      border-radius: 999px;
-      background: #f6f9ff;
-      color: #4c5c78;
-      font-size: 13px;
-      white-space: nowrap;
-    }
-
-    .actions-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-    }
-
-    .scan-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-    }
-
-    button {
-      appearance: none;
-      border: 0;
-      border-radius: 18px;
-      padding: 18px 18px 16px;
-      text-align: left;
-      cursor: pointer;
-      transition: transform .14s ease, box-shadow .14s ease, background .14s ease, border-color .14s ease;
-      min-height: 104px;
-    }
-
-    button:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 12px 24px rgba(37, 99, 235, 0.12);
-    }
-
-    button:active { transform: translateY(0); }
-
-    .action-primary {
-      background: linear-gradient(180deg, #2e6cf4, #1f57d6);
-      color: #fff;
-    }
-
-    .action-secondary {
-      background: #edf3ff;
-      color: #173782;
-    }
-
-    .action-outline {
-      background: #fff;
-      color: #163d8f;
-      border: 1.5px solid rgba(37, 99, 235, 0.28);
-    }
-
-    .action-warm {
-      background: #fff;
-      color: #8a5b00;
-      border: 1.5px solid rgba(245, 158, 11, 0.55);
-      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.8);
-    }
-
-    .action-plain {
-      min-height: auto;
-      padding: 12px 14px;
-      border-radius: 14px;
-      border: 1px solid rgba(212, 223, 239, 0.9);
-      background: rgba(249, 251, 255, 0.95);
-      color: #30425b;
-      box-shadow: none;
-    }
-
-    .action-title {
-      display: block;
-      font-size: 18px;
-      font-weight: 800;
-      margin-bottom: 8px;
-    }
-
-    .action-copy {
-      display: block;
-      font-size: 14px;
-      line-height: 1.65;
-      opacity: 0.92;
-    }
-
-    .aux-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .meta-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px 18px;
-    }
-
-    .meta-item {
-      min-width: 0;
-      padding: 16px 18px;
-      border-radius: 18px;
-      background: #f8fbff;
-      border: 1px solid rgba(222, 231, 243, 0.95);
-    }
-
-    .meta-label {
-      display: block;
-      margin-bottom: 10px;
-      font-size: 14px;
-      font-weight: 800;
-      color: #314156;
-    }
-
-    .meta-value,
-    code {
-      display: block;
-      min-width: 0;
-      overflow-wrap: anywhere;
-      word-break: break-word;
-      font-family: "Cascadia Code", "Consolas", monospace;
-      font-size: 14px;
-      line-height: 1.7;
-      color: #183256;
-      background: rgba(236, 242, 250, 0.92);
-      border-radius: 12px;
-      padding: 8px 10px;
-    }
-
-    .report-status {
-      margin-top: 8px;
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1.6;
-    }
-
-    .scan-progress {
-      margin-top: 16px;
-      padding: 16px 18px;
-      border: 1px solid rgba(37, 99, 235, 0.22);
-      border-radius: 16px;
-      background: #f6f9ff;
-    }
-
-    .scan-progress[hidden] { display: none; }
-
-    .scan-progress-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
-    .scan-progress-title { font-weight: 800; color: #173782; }
-    .scan-progress-time { color: var(--muted); font-size: 13px; white-space: nowrap; }
-    .scan-progress-track { height: 10px; overflow: hidden; border-radius: 999px; background: #dfe9fb; }
-    .scan-progress-bar { width: 0%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2e6cf4, #54a6ff); transition: width .2s ease; }
-   .scan-progress-detail { display: flex; justify-content: space-between; gap: 12px; margin-top: 9px; color: #40516c; font-size: 13px; line-height: 1.5; }
-   .scan-progress-message { margin-top: 7px; color: #5d6d87; font-size: 13px; line-height: 1.5; }
-    .scan-progress-path { display: flex; align-items: center; gap: 8px; margin-top: 9px; color: #40516c; font-size: 13px; line-height: 1.5; }
-    .scan-progress-path code { min-width: 0; overflow-wrap: anywhere; color: #183256; }
-    .scan-progress-open { flex: 0 0 auto; padding: 5px 9px; }
-    button:disabled { cursor: wait; opacity: 0.62; transform: none; box-shadow: none; }
-
-    .status-line {
-      display: grid;
-      gap: 14px;
-    }
-
-    .status-card {
-      padding: 18px 20px;
-      border-radius: 18px;
-      border: 1px solid rgba(220, 229, 241, 0.95);
-      background: linear-gradient(180deg, rgba(250,252,255,0.96), rgba(244,248,255,0.96));
-    }
-
-    .status-card strong {
-      display: block;
-      margin-bottom: 10px;
-      font-size: 15px;
-      color: #28374c;
-    }
-
-    .status-copy {
-      font-size: 18px;
-      line-height: 1.75;
-      color: #10233f;
-    }
-
-    .warn {
-      color: #9a5b00;
-      background: var(--gold-soft);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      border-radius: 14px;
-      padding: 12px 14px;
-      line-height: 1.7;
-    }
-
-    .footnote {
-      margin: 0;
-      color: var(--muted);
-      font-size: 15px;
-      line-height: 1.8;
-    }
-
-    .overlay {
-      position: fixed;
-      inset: 0;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 28px;
-      background: rgba(10, 20, 35, 0.42);
-      backdrop-filter: blur(10px);
-      z-index: 50;
-    }
-
-    .overlay.show { display: flex; }
-
-    .modal {
-      width: min(860px, 100%);
-      max-height: min(90vh, 920px);
-      overflow: auto;
-      border-radius: 28px;
-      background: var(--panel-strong);
-      border: 1px solid rgba(220, 228, 241, 0.95);
-      box-shadow: 0 22px 64px rgba(13, 24, 38, 0.22);
-      padding: 28px;
-    }
-
-    .modal h2 {
-      margin: 0 0 10px;
-      font-size: 30px;
-    }
-
-    .modal h3 {
-      margin: 0 0 8px;
-      font-size: 20px;
-      color: #223248;
-    }
-
-    .modal p,
-    .modal li {
-      color: var(--muted);
-      line-height: 1.85;
-      font-size: 16px;
-    }
-
-    .modal ul,
-    .modal ol {
-      margin: 10px 0 0;
-      padding-left: 22px;
-    }
-
-    .modal section + section {
-      margin-top: 22px;
-      padding-top: 22px;
-      border-top: 1px solid rgba(222, 231, 243, 0.92);
-    }
-
-    .modal-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 24px;
-    }
-
-    .modal-btn {
-      min-height: auto;
-      padding: 14px 18px;
-      border-radius: 14px;
-      font-weight: 700;
-      box-shadow: none;
-    }
-
-    .modal-btn.primary {
-      background: linear-gradient(180deg, #2e6cf4, #1f57d6);
-      color: white;
-    }
-
-    .modal-btn.secondary {
-      background: #edf3ff;
-      color: #173782;
-    }
-
-    .steps {
-      display: grid;
-      gap: 12px;
-      margin-top: 14px;
-    }
-
-    .step {
-      padding: 16px 18px;
-      border-radius: 16px;
-      background: #f8fbff;
-      border: 1px solid rgba(220, 229, 241, 0.95);
-    }
-
-    .step strong {
-      display: block;
-      margin-bottom: 6px;
-      font-size: 16px;
-      color: #21334a;
-    }
-
-    @media (max-width: 900px) {
-      .hero { flex-direction: column; }
-      .hero-side { width: 100%; }
-      .actions-grid,
-      .scan-grid,
-      .meta-grid { grid-template-columns: 1fr; }
-      .app { padding: 18px; }
-      .hero,
-      .content { padding-left: 20px; padding-right: 20px; }
-      h1 { font-size: 32px; }
-      .overlay { padding: 14px; }
-      .modal { padding: 20px; }
-    }
-  </style>
+  <link rel="stylesheet" href="styles/app.css" />
 </head>
 <body>
-  <main class="app">
-    <section class="shell">
-      <header class="hero">
-        <div class="hero-main">
-          <div class="badge-row">
-            <div class="badge">本地注入 · 不改 Cursor 核心文件</div>
-            <div class="badge badge-success" id="readyBadge">首次使用待完成</div>
+  <!-- 标题栏：整条为拖拽区，右侧留出系统窗口按钮的位置 -->
+  <header class="titlebar">
+    <div class="titlebar__mark" aria-hidden="true">中</div>
+    <span class="titlebar__title">Cursor 中文助手</span>
+  </header>
+
+  <div class="shell">
+    <nav class="sidebar" aria-label="主导航">
+      <button class="nav-item is-active" type="button" data-page="run" aria-current="page">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.2" /><path d="M6.6 5.5 10.5 8l-3.9 2.5z" />
+        </svg>
+        <span>运行</span>
+      </button>
+      <button class="nav-item" type="button" data-page="scan">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2.2 5.4V3.8a1.6 1.6 0 0 1 1.6-1.6h1.6M10.6 2.2h1.6a1.6 1.6 0 0 1 1.6 1.6v1.6M13.8 10.6v1.6a1.6 1.6 0 0 1-1.6 1.6h-1.6M5.4 13.8H3.8a1.6 1.6 0 0 1-1.6-1.6v-1.6" /><path d="M2.6 8h10.8" />
+        </svg>
+        <span>巡检</span>
+      </button>
+      <button class="nav-item" type="button" data-page="reports">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 2.2h4.6l3 3v8.6H4z" /><path d="M8.6 2.2v3h3" /><path d="M6.2 8.6h3.6M6.2 11h3.6" />
+        </svg>
+        <span>报告</span>
+      </button>
+      <button class="nav-item" type="button" data-page="settings">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2.5 5.5h3M8.5 5.5h5M2.5 10.5h5M10.5 10.5h3" /><circle cx="7" cy="5.5" r="1.5" /><circle cx="9" cy="10.5" r="1.5" />
+        </svg>
+        <span>设置</span>
+      </button>
+      <button class="nav-item" type="button" data-page="help">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.2" /><path d="M6.4 6.3a1.7 1.7 0 1 1 2.3 1.6c-.5.2-.7.6-.7 1.1v.3" /><path d="M8 11.9h.01" />
+        </svg>
+        <span>帮助</span>
+      </button>
+
+      <div class="sidebar__spacer"></div>
+      <p class="sidebar__foot">本地注入<br />不改 Cursor 核心文件</p>
+    </nav>
+
+    <main class="workspace">
+      <!-- ================= 运行 ================= -->
+      <section class="page is-active" id="page-run">
+        <div class="page-head">
+          <div>
+            <h1>运行</h1>
+            <p>启动真实 Cursor 并通过本地调试端口注入中文映射。</p>
           </div>
-          <h1>Cursor 中文助手</h1>
-          <p class="lead">启动真实 Cursor，并通过本地调试端口注入固定 UI 中文映射。默认不翻译 AI 输出、输入框、代码区和终端，适合持续迭代词库、回归扫描和日常自用。</p>
+          <span class="badge" id="readyBadge">首次使用待完成</span>
         </div>
-        <aside class="hero-side">
-          <h2>本轮产品化重点</h2>
-          <p><strong>先把上手体验做完整。</strong> 当前版本已补齐 Settings 与 Customize 巡检链路，下一步重点是首次引导、用户协议、可执行打包和发布资料。</p>
-        </aside>
-      </header>
 
-      <section class="content">
-        <section class="panel">
-          <div class="panel-head">
+        <div class="card">
+          <div class="card__head">
             <div>
-              <h2 class="panel-title">运行操作</h2>
-              <p class="panel-desc">负责启动真实 Cursor 和重复注入中文映射。注入前后不改安装目录，不污染核心资源。</p>
+              <h2>启动链路</h2>
+              <p>注入只作用于当前运行中的窗口，不写入安装目录。</p>
             </div>
-            <span class="hint">启动链路</span>
           </div>
-          <div class="actions-grid">
-            <button class="action-primary" id="launch">
-              <span class="action-title">启动 Cursor</span>
-              <span class="action-copy">使用本地调试端口启动真实 Cursor，准备自动注入。</span>
-            </button>
-            <button class="action-secondary" id="inject">
-              <span class="action-title">重新注入中文</span>
-              <span class="action-copy">对当前已打开窗口刷新词库，适合升级词条后立即回看效果。</span>
-            </button>
+          <div class="card__body">
+            <div class="action-grid">
+              <button class="action-card" type="button" id="launch">
+                <span class="action-card__icon">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2.6 2.6 7.1 13.9l1.7-4.9 4.9-1.7z" /><path d="M11.4 11.4 14.2 14.2" />
+                  </svg>
+                </span>
+                <span class="action-card__title">启动 Cursor</span>
+                <span class="action-card__copy">带本地调试端口启动真实 Cursor，就绪后自动注入。</span>
+              </button>
+              <button class="action-card" type="button" id="inject">
+                <span class="action-card__icon">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2.6 8a5.4 5.4 0 0 1 9.1-3.9" /><path d="M11.9 1.7v2.6H9.3" /><path d="M13.4 8a5.4 5.4 0 0 1-9.1 3.9" /><path d="M4.1 14.3v-2.6h2.6" />
+                  </svg>
+                </span>
+                <span class="action-card__title">重新注入中文</span>
+                <span class="action-card__copy">刷新已打开窗口的词库，补词或升级 Cursor 后用。</span>
+              </button>
+            </div>
           </div>
-        </section>
+        </div>
 
-        <section class="panel">
-          <div class="panel-head">
+        <div class="card">
+          <div class="card__head">
             <div>
-              <h2 class="panel-title">巡检与导出</h2>
-              <p class="panel-desc">把零散能力统一成三类报告：当前页漏翻、Customize 全页、Settings 全页，方便开发巡检和升级回归。</p>
+              <h2>当前状态</h2>
+              <p>最近一次动作的结果。</p>
             </div>
-            <span class="hint">报告链路</span>
           </div>
-          <div class="scan-grid">
-            <button class="action-warm" id="collect">
-              <span class="action-title">导出当前页未翻英文</span>
-              <span class="action-copy">只扫描当前显示页，输出未知英文 JSON，适合补词前快速定位。</span>
-            </button>
-            <button class="action-outline" id="scanCustomize">
-              <span class="action-title">扫描 Customize 全页</span>
-              <span class="action-copy">自动切换插件、MCP、技能、规则、命令、钩子并生成 JSON / Markdown 双报告。</span>
-            </button>
-            <button class="action-outline" id="scanSettings">
-              <span class="action-title">扫描 Settings 全页</span>
-              <span class="action-copy">逐页巡检 18 个 Settings 分区，输出全页剩余英文报告，适合回归验证。</span>
-            </button>
-          </div>
-          <div class="scan-progress" id="scanProgress" hidden aria-live="polite">
-            <div class="scan-progress-head">
-              <span class="scan-progress-title" id="scanProgressTitle">准备扫描</span>
-              <span class="scan-progress-time" id="scanProgressTime">已用时 0 秒</span>
+          <div class="status-card">
+            <span class="status-card__dot" id="statusDot" aria-hidden="true"></span>
+            <div>
+              <div class="status-card__label">最近动作</div>
+              <div class="status-card__text" id="lastInject">读取中</div>
             </div>
-            <div class="scan-progress-track"><div class="scan-progress-bar" id="scanProgressBar"></div></div>
-            <div class="scan-progress-detail"><span id="scanProgressStep">等待中</span><span id="scanProgressStage">准备中</span></div>
-           <div class="scan-progress-message" id="scanProgressMessage">旧报告会在新报告完成后覆盖。</div>
-            <div class="scan-progress-path"><span>报告目录：</span><code id="scanProgressPath">读取中</code><button class="action-plain scan-progress-open" id="scanProgressOpen">打开</button></div>
           </div>
-        </section>
+        </div>
 
-        <section class="panel">
-          <div class="panel-head">
-            <div>
-              <h2 class="panel-title">首次使用与说明</h2>
-              <p class="panel-desc">把上手指引、协议说明和本地状态文件集中展示，后面打包成 exe 时也能让新用户一眼看明白。</p>
-            </div>
-            <span class="hint">产品体验</span>
+        <div class="alert" id="errorWrap" role="alert" hidden>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.2" /><path d="M8 4.8v3.8M8 11.2h.01" />
+          </svg>
+          <span id="error">无</span>
+        </div>
+      </section>
+
+      <!-- ================= 巡检 ================= -->
+      <section class="page" id="page-scan">
+        <div class="page-head">
+          <div>
+            <h1>巡检与导出</h1>
+            <p>扫描 Cursor 界面里尚未翻译的英文，输出可补词的报告。</p>
           </div>
-          <div class="meta-grid">
-            <div class="meta-item">
-              <span class="meta-label">协议状态</span>
-              <div class="meta-value" id="agreementState">读取中</div>
+        </div>
+
+        <div class="card">
+          <div class="card__head">
+            <div>
+              <h2>扫描任务</h2>
+              <p>全页扫描会自动切页，适合开发巡检与升级后回归。</p>
             </div>
-            <div class="meta-item">
-              <span class="meta-label">引导状态</span>
-              <div class="meta-value" id="onboardingState">读取中</div>
+          </div>
+          <div class="card__body">
+            <div class="action-grid action-grid--three">
+              <button class="action-card" type="button" id="collect">
+                <span class="action-card__icon">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M8 2v7.4M5 6.6 8 9.6l3-3" /><path d="M2.8 12.4h10.4" />
+                  </svg>
+                </span>
+                <span class="action-card__title">当前页未翻英文</span>
+                <span class="action-card__copy">只扫当前可见页，输出未知英文 JSON，补词前快速定位。</span>
+              </button>
+              <button class="action-card action-card--warm" type="button" id="scanCustomize">
+                <span class="action-card__icon">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2.2 5.4V3.8a1.6 1.6 0 0 1 1.6-1.6h1.6M10.6 2.2h1.6a1.6 1.6 0 0 1 1.6 1.6v1.6M13.8 10.6v1.6a1.6 1.6 0 0 1-1.6 1.6h-1.6M5.4 13.8H3.8a1.6 1.6 0 0 1-1.6-1.6v-1.6" /><path d="M2.6 8h10.8" />
+                  </svg>
+                </span>
+                <span class="action-card__title">扫描 Customize 全页</span>
+                <span class="action-card__copy">遍历插件、MCP、技能、规则、命令、钩子，生成 JSON / Markdown。</span>
+              </button>
+              <button class="action-card action-card--warm" type="button" id="scanSettings">
+                <span class="action-card__icon">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2.5 4.4h11M2.5 8h11M2.5 11.6h11" /><circle cx="6" cy="4.4" r="1.4" fill="var(--bg-surface)" /><circle cx="10.5" cy="8" r="1.4" fill="var(--bg-surface)" /><circle cx="5" cy="11.6" r="1.4" fill="var(--bg-surface)" />
+                  </svg>
+                </span>
+                <span class="action-card__title">扫描 Settings 全页</span>
+                <span class="action-card__copy">逐页巡检 18 个 Settings 分区，输出全页剩余英文报告。</span>
+              </button>
             </div>
-            <div class="meta-item">
-              <span class="meta-label">本地状态文件</span>
-              <code id="stateFilePath">读取中</code>
+          </div>
+        </div>
+
+        <div class="card progress" id="scanProgress" hidden aria-live="polite">
+          <div class="progress__head">
+            <span class="progress__title" id="scanProgressTitle">准备扫描</span>
+            <span class="progress__time" id="scanProgressTime">已用时 0 秒</span>
+          </div>
+          <div class="progress__track"><div class="progress__bar" id="scanProgressBar"></div></div>
+          <div class="progress__meta">
+            <span id="scanProgressStep">等待中</span>
+            <span id="scanProgressStage">准备中</span>
+          </div>
+          <div class="progress__message" id="scanProgressMessage">旧报告会在新报告完成后覆盖。</div>
+          <div class="progress__path">
+            <span>报告目录</span>
+            <code id="scanProgressPath">读取中</code>
+            <button class="btn btn--secondary btn--sm" type="button" id="scanProgressOpen">打开</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 报告 ================= -->
+      <section class="page" id="page-reports">
+        <div class="page-head">
+          <div>
+            <h1>报告</h1>
+            <p>三类巡检报告的输出位置与生成时间。</p>
+          </div>
+          <button class="btn btn--secondary" type="button" id="openReportsDir">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M1.9 12.6V3.9a.8.8 0 0 1 .8-.8h3.4l1.3 1.6h6a.8.8 0 0 1 .8.8v7.1a.8.8 0 0 1-.8.8H2.7a.8.8 0 0 1-.8-.8z" />
+            </svg>
+            打开报告目录
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card__head">
+            <div>
+              <h2>报告文件</h2>
+              <p>新报告会在整次扫描完成后才覆盖同名旧文件。</p>
             </div>
-            <div class="meta-item">
-              <span class="meta-label">帮助入口</span>
-              <div class="aux-actions">
-                <button class="action-plain" id="openOnboarding">查看使用教程</button>
-                <button class="action-plain" id="openAgreement">查看使用协议</button>
-                <button class="action-plain" id="resetOnboarding">重新显示首次引导</button>
+          </div>
+          <div class="card__body card__body--flush">
+            <div class="report-row">
+              <div class="report-row__main">
+                <div class="report-row__name">当前页报告</div>
+                <code class="report-row__path" id="unknownReportPath">读取中</code>
+                <div class="report-row__status" id="unknownReportStatus">读取中</div>
+              </div>
+            </div>
+            <div class="report-row">
+              <div class="report-row__main">
+                <div class="report-row__name">Customize 报告</div>
+                <code class="report-row__path" id="customizeReportPath">读取中</code>
+                <div class="report-row__status" id="customizeReportStatus">读取中</div>
+              </div>
+            </div>
+            <div class="report-row">
+              <div class="report-row__main">
+                <div class="report-row__name">Settings 报告</div>
+                <code class="report-row__path" id="settingsReportPath">读取中</code>
+                <div class="report-row__status" id="settingsReportStatus">读取中</div>
               </div>
             </div>
           </div>
-        </section>
+        </div>
 
-        <section class="panel">
-          <div class="panel-head">
+        <div class="card">
+          <div class="card__head">
             <div>
-              <h2 class="panel-title">配置与报告</h2>
-              <p class="panel-desc">打包版默认使用用户目录下的运行时配置，不要求用户改仓库里的源码配置文件。</p>
+              <h2>输出目录</h2>
+              <p>安装版写入用户目录，便携版跟随 exe。</p>
             </div>
-            <span class="hint">静态信息</span>
           </div>
-          <div class="meta-grid">
-            <div class="meta-item">
-              <span class="meta-label">Cursor 路径</span>
+          <div class="kv">
+            <span class="kv__key">报告目录</span>
+            <code id="reportsDir">读取中</code>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 设置 ================= -->
+      <section class="page" id="page-settings">
+        <div class="page-head">
+          <div>
+            <h1>设置</h1>
+            <p>路径、端口与数据目录。修改后会写入运行时配置文件。</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card__head">
+            <div>
+              <h2>运行环境</h2>
+              <p>启动 Cursor 时使用的可执行文件与工作区。</p>
+            </div>
+          </div>
+          <div class="kv">
+            <span class="kv__key">Cursor 路径</span>
+            <div class="kv__val kv__val--stack">
               <code id="cursorPath">读取中</code>
-              <div class="aux-actions" style="margin-top:10px;">
-                <button class="action-plain" id="chooseCursorPath">选择 Cursor.exe</button>
+              <div class="kv__actions">
+                <button class="btn btn--secondary btn--sm" type="button" id="chooseCursorPath">选择 Cursor.exe</button>
               </div>
             </div>
-            <div class="meta-item">
-              <span class="meta-label">Cursor 工作区</span>
+          </div>
+          <div class="kv">
+            <span class="kv__key">工作区</span>
+            <div class="kv__val kv__val--stack">
               <code id="workspacePath">读取中</code>
-              <div class="aux-actions" style="margin-top:10px;">
-                <button class="action-plain" id="chooseWorkspacePath">选择工作区目录</button>
+              <div class="kv__actions">
+                <button class="btn btn--secondary btn--sm" type="button" id="chooseWorkspacePath">选择工作区目录</button>
               </div>
-            </div>
-            <div class="meta-item">
-              <span class="meta-label">调试端口</span>
-              <code id="port">读取中</code>
-            </div>
-            <div class="meta-item">
-              <span class="meta-label">运行时配置文件</span>
-              <code id="configFilePath">读取中</code>
-            </div>
-            <div class="meta-item">
-              <span class="meta-label">内置默认配置</span>
-              <code id="bundledConfigPath">读取中</code>
-            </div>
-            <div class="meta-item">
-              <span class="meta-label">数据目录</span>
-              <code id="dataRoot">读取中</code>
-            </div>
-            <div class="meta-item">
-              <span class="meta-label">运行模式</span>
-              <div class="meta-value" id="runtimeMode">读取中</div>
-            </div>
-            <div class="meta-item">
-              <span class="meta-label">安装提示</span>
-              <div class="meta-value">安装版不要放进源码目录；便携版会把状态和配置放到 exe 同目录下的 <code>cursor-zh-assistant-data/</code>。</div>
-            </div>
-            <div class="meta-item">
-              <span class="meta-label">报告目录</span>
-              <code id="reportsDir">读取中</code>
-              <div class="aux-actions" style="margin-top:10px;">
-                <button class="action-plain" id="openReportsDir">打开报告目录</button>
-              </div>
-            </div>
-            <div class="meta-item">
-              <span class="meta-label">当前页报告</span>
-              <code id="unknownReportPath">读取中</code>
-              <div class="report-status" id="unknownReportStatus">读取中</div>
-            </div>
-            <div class="meta-item">
-              <span class="meta-label">Customize 报告</span>
-              <code id="customizeReportPath">读取中</code>
-              <div class="report-status" id="customizeReportStatus">读取中</div>
-            </div>
-            <div class="meta-item">
-              <span class="meta-label">Settings 报告</span>
-              <code id="settingsReportPath">读取中</code>
-              <div class="report-status" id="settingsReportStatus">读取中</div>
             </div>
           </div>
-        </section>
+          <div class="kv">
+            <span class="kv__key">调试端口</span>
+            <code id="port">读取中</code>
+          </div>
+          <div class="kv">
+            <span class="kv__key">运行模式</span>
+            <span class="kv__val" id="runtimeMode">读取中</span>
+          </div>
+        </div>
 
-        <section class="panel">
-          <div class="panel-head">
+        <div class="card">
+          <div class="card__head">
             <div>
-              <h2 class="panel-title">当前状态</h2>
-              <p class="panel-desc">这里显示最近一次动作结果。先看状态，再决定是补词、回归，还是继续扫全页。</p>
+              <h2>数据与配置</h2>
+              <p>状态、配置与报告都保存在数据目录内。</p>
             </div>
-            <span class="hint">动态反馈</span>
           </div>
-          <div class="status-line">
-            <div class="status-card">
-              <strong>最近动作</strong>
-              <div class="status-copy" id="lastInject">读取中</div>
+          <div class="kv">
+            <span class="kv__key">运行时配置</span>
+            <code id="configFilePath">读取中</code>
+          </div>
+          <div class="kv">
+            <span class="kv__key">内置默认配置</span>
+            <code id="bundledConfigPath">读取中</code>
+          </div>
+          <div class="kv">
+            <span class="kv__key">数据目录</span>
+            <code id="dataRoot">读取中</code>
+          </div>
+          <div class="kv">
+            <span class="kv__key">状态文件</span>
+            <code id="stateFilePath">读取中</code>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card__head">
+            <div>
+              <h2>外观</h2>
+              <p>标题栏与窗口颜色会同步跟随主题。</p>
             </div>
-            <div id="errorWrap" class="warn">错误信息：<span id="error">无</span></div>
+          </div>
+          <div class="kv">
+            <span class="kv__key">主题</span>
+            <div class="kv__val">
+              <div class="segmented" id="themeSeg" role="group" aria-label="主题">
+                <button type="button" data-theme-source="system">跟随系统</button>
+                <button type="button" data-theme-source="light">浅色</button>
+                <button type="button" data-theme-source="dark">深色</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 帮助 ================= -->
+      <section class="page" id="page-help">
+        <div class="page-head">
+          <div>
+            <h1>帮助</h1>
+            <p>首次使用流程与工具边界说明。</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card__head">
+            <div>
+              <h2>首次使用教程</h2>
+              <p>建议按顺序走一遍。</p>
+            </div>
+            <button class="btn btn--secondary btn--sm" type="button" id="openOnboarding">重新显示引导</button>
+          </div>
+          <div class="steps">
+            <div class="step">
+              <span class="step__num" aria-hidden="true">1</span>
+              <div>
+                <div class="step__title">确认本地环境</div>
+                <div class="step__copy">在“设置”页确认 Cursor 路径、调试端口与数据目录。找不到 Cursor 时手动选择一次 <code>Cursor.exe</code>。</div>
+              </div>
+            </div>
+            <div class="step">
+              <span class="step__num" aria-hidden="true">2</span>
+              <div>
+                <div class="step__title">启动真实 Cursor</div>
+                <div class="step__copy">在“运行”页点击“启动 Cursor”，助手会带上调试端口打开 Cursor，并自动完成首次注入。</div>
+              </div>
+            </div>
+            <div class="step">
+              <span class="step__num" aria-hidden="true">3</span>
+              <div>
+                <div class="step__title">补词后重新注入</div>
+                <div class="step__copy">升级词库或升级 Cursor 之后，点击“重新注入中文”刷新当前已打开的窗口。</div>
+              </div>
+            </div>
+            <div class="step">
+              <span class="step__num" aria-hidden="true">4</span>
+              <div>
+                <div class="step__title">做一次巡检</div>
+                <div class="step__copy">在“巡检”页运行 Customize 与 Settings 全页扫描，到“报告”页确认输出结果。</div>
+              </div>
+            </div>
+            <div class="step">
+              <span class="step__num" aria-hidden="true">5</span>
+              <div>
+                <div class="step__title">补词与复查</div>
+                <div class="step__copy">仍有漏翻时，用“当前页未翻英文”快速定位，补词后重新注入并重扫。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card__head">
+            <div>
+              <h2>使用协议与边界</h2>
+              <p id="agreementState">读取中</p>
+            </div>
+            <button class="btn btn--secondary btn--sm" type="button" id="openAgreement">查看协议</button>
+          </div>
+          <div class="card__body">
+            <p class="prose">这是一个本地桌面辅助工具，把 Cursor 的固定 UI 文案注入为中文，不替换 Cursor 核心文件，也不修改安装目录资源。</p>
+            <p class="prose">它不会翻译 AI 输出、代码编辑区、终端与输入框正文，也不承诺覆盖 Cursor 的全部英文文案；Cursor 升级后界面结构变化时，需要重新巡检与补词。</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card__head">
+            <div>
+              <h2>关于</h2>
+              <p>本地状态可随时重置。</p>
+            </div>
+          </div>
+          <div class="kv">
+            <span class="kv__key">引导状态</span>
+            <span class="kv__val" id="onboardingState">读取中</span>
+          </div>
+          <div class="kv">
+            <span class="kv__key">版本</span>
+            <span class="kv__val mono">v0.1.6</span>
+          </div>
+          <div class="kv">
+            <span class="kv__key">重置引导</span>
+            <div class="kv__val">
+              <div class="kv__actions">
+                <button class="btn btn--secondary btn--sm" type="button" id="resetOnboarding">重新显示首次引导</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 状态栏：常驻信息，不自动消失 -->
+  <footer class="statusbar">
+    <span class="statusbar__item">
+      <span class="statusbar__dot" id="sbDot" aria-hidden="true"></span>
+      <span id="sbCursor">Cursor 未启动</span>
+    </span>
+    <span class="statusbar__item" id="sbScan">空闲</span>
+    <span class="statusbar__spacer"></span>
+    <span class="statusbar__item">
+      <span>端口</span>
+      <code id="sbPort">—</code>
+    </span>
+  </footer>
+
+  <!-- 提示条：页面加载时为空，避免读屏漏报 -->
+  <div class="toasts" id="toasts" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- ================= 弹窗：使用协议 ================= -->
+  <div class="overlay" id="agreementOverlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="agreementTitle">
+      <div class="modal__head">
+        <h2 id="agreementTitle">使用协议与边界说明</h2>
+        <p>继续之前，请确认你理解本工具的使用边界。</p>
+      </div>
+      <div class="modal__body">
+        <section>
+          <h3>你将获得</h3>
+          <ul class="plain-list">
+            <li>启动真实 Cursor，并通过本地调试端口注入固定 UI 中文映射。</li>
+            <li>导出当前页未翻英文、扫描 Customize 全页、扫描 Settings 全页。</li>
+            <li>报告统一输出到本地报告目录，方便补词和回归。</li>
+          </ul>
+        </section>
+        <section>
+          <h3>本工具不会做</h3>
+          <ul class="plain-list">
+            <li>不会修改 Cursor 核心文件或覆盖安装目录资源。</li>
+            <li>不会翻译 AI 输出、代码编辑区、终端、输入框正文。</li>
+            <li>不承诺覆盖 Cursor 所有英文文案，版本变化后仍需巡检补词。</li>
+          </ul>
+        </section>
+        <section>
+          <h3>继续使用即表示你同意</h3>
+          <ul class="plain-list">
+            <li>你会在本地使用并自行确认 Cursor 路径、调试端口与版本兼容性。</li>
+            <li>若 Cursor 版本更新导致界面结构变化，需要重新巡检与验证。</li>
+            <li>协议状态仅保存在当前电脑的用户目录，可随时重新查看。</li>
+          </ul>
+        </section>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn--secondary" type="button" data-close-modal hidden>关闭</button>
+        <button class="btn btn--primary" type="button" id="acceptAgreement">我已理解并同意</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 弹窗：首次引导 ================= -->
+  <div class="overlay" id="onboardingOverlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
+      <div class="modal__head">
+        <h2 id="onboardingTitle">首次使用教程</h2>
+        <p>先启动，再注入，再巡检，最后决定补词或发布。</p>
+      </div>
+      <div class="modal__body">
+        <section>
+          <div class="steps">
+            <div class="step">
+              <span class="step__num" aria-hidden="true">1</span>
+              <div>
+                <div class="step__title">确认本地环境</div>
+                <div class="step__copy">先看 Cursor 路径、调试端口与数据目录位置。便携版会把状态、配置与数据放进 exe 同目录的数据文件夹。</div>
+              </div>
+            </div>
+            <div class="step">
+              <span class="step__num" aria-hidden="true">2</span>
+              <div>
+                <div class="step__title">启动真实 Cursor</div>
+                <div class="step__copy">点击“启动 Cursor”，等待助手通过本地调试端口连接真实 Cursor。</div>
+              </div>
+            </div>
+            <div class="step">
+              <span class="step__num" aria-hidden="true">3</span>
+              <div>
+                <div class="step__title">重新注入中文</div>
+                <div class="step__copy">补过词条或升级过 Cursor 后，点击“重新注入中文”刷新当前已打开窗口。</div>
+              </div>
+            </div>
+            <div class="step">
+              <span class="step__num" aria-hidden="true">4</span>
+              <div>
+                <div class="step__title">做巡检</div>
+                <div class="step__copy">开发阶段优先使用 Customize 与 Settings 全页扫描，升级后也用它们做回归。</div>
+              </div>
+            </div>
+            <div class="step">
+              <span class="step__num" aria-hidden="true">5</span>
+              <div>
+                <div class="step__title">补词与复查</div>
+                <div class="step__copy">若仍有漏翻，用“当前页未翻英文”定位，补词后重新注入再重扫。</div>
+              </div>
+            </div>
           </div>
         </section>
-
-        <p class="footnote">“导出当前页未翻英文”只扫当前可见页；“扫描 Customize 全页”与“扫描 Settings 全页”会自动切页生成双报告，更适合开发阶段巡检与升级后回归。首次协议、首次引导与运行时配置都会保存在数据目录中：安装版默认走本机用户目录，便携版默认走 exe 同目录。</p>
-      </section>
-    </section>
-  </main>
-
-  <div class="overlay" id="agreementOverlay">
-    <div class="modal">
-      <h2>使用协议与边界说明</h2>
-      <p>在继续之前，请确认你理解本工具的使用边界。它是一个本地桌面辅助工具，重点是帮助你把 Cursor 的固定 UI 文案注入为中文，不替换 Cursor 核心文件，也不碰安装目录资源。</p>
-
-      <section>
-        <h3>你将获得什么</h3>
-        <ul>
-          <li>启动真实 Cursor，并通过本地调试端口注入固定 UI 中文映射。</li>
-          <li>导出当前页未翻英文、扫描 Customize 全页、扫描 Settings 全页。</li>
-          <li>报告统一输出到本地 <code>reports/</code> 目录，方便补词和回归。</li>
-        </ul>
-      </section>
-
-      <section>
-        <h3>本工具不会做什么</h3>
-        <ul>
-          <li>不会修改 Cursor 核心文件或覆盖安装目录资源。</li>
-          <li>不会翻译 AI 输出、代码编辑区、终端、输入框正文。</li>
-          <li>不承诺覆盖 Cursor 所有英文文案，版本变化后仍需巡检补词。</li>
-        </ul>
-      </section>
-
-      <section>
-        <h3>继续使用即表示你同意</h3>
-        <ul>
-          <li>你会在本地使用并自行确认 Cursor 路径、调试端口与版本兼容性。</li>
-          <li>若 Cursor 版本更新导致界面结构变化，需要重新巡检与验证。</li>
-          <li>协议状态仅保存在当前电脑用户目录，可随时重新查看。</li>
-        </ul>
-      </section>
-
-      <div class="modal-actions">
-        <button class="modal-btn primary" id="acceptAgreement">我已理解并同意</button>
+        <section>
+          <h3>之后还能从哪里找到</h3>
+          <p class="prose">“帮助”页保留了教程与协议入口，关闭本次引导后也能随时再打开。</p>
+        </section>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn--secondary" type="button" data-close-modal hidden>关闭</button>
+        <button class="btn btn--primary" type="button" id="completeOnboarding">开始使用</button>
       </div>
     </div>
   </div>
 
-  <div class="overlay" id="onboardingOverlay">
-    <div class="modal">
-      <h2>首次使用教程</h2>
-      <p>第一次使用建议按下面顺序走一遍。整套流程设计目标是：先启动，再注入，再巡检，最后再决定补词或发布。</p>
-
-      <div class="steps">
-        <div class="step">
-          <strong>第一步：确认本地环境</strong>
-          <div>先看主界面的 Cursor 路径、调试端口、运行时配置文件与数据目录位置。便携版默认把状态、配置与数据放进 exe 同目录的 <code>cursor-zh-assistant-data/</code>。</div>
-        </div>
-        <div class="step">
-          <strong>第二步：启动真实 Cursor</strong>
-          <div>点击“启动 Cursor”，等待助手通过本地调试端口连接真实 Cursor。</div>
-        </div>
-        <div class="step">
-          <strong>第三步：重新注入中文</strong>
-          <div>若你刚补过词条或升级过 Cursor，点击“重新注入中文”刷新当前已打开窗口。</div>
-        </div>
-        <div class="step">
-          <strong>第四步：做巡检</strong>
-          <div>开发阶段优先使用“扫描 Customize 全页”和“扫描 Settings 全页”，升级后也用它们做回归。</div>
-        </div>
-        <div class="step">
-          <strong>第五步：补词与复查</strong>
-          <div>若仍有漏翻，用“导出当前页未翻英文”快速定位，然后继续补词再重扫。</div>
-        </div>
-      </div>
-
-      <section>
-        <h3>你之后还能从哪里找到这份教程</h3>
-        <p>主界面里已经保留了“查看使用教程”和“查看使用协议”入口。即使关闭首次引导，也能随时再打开。</p>
-      </section>
-
-      <div class="modal-actions">
-        <button class="modal-btn primary" id="completeOnboarding">开始使用</button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const $ = (id) => document.getElementById(id);
-
-    const overlays = {
-      agreement: $('agreementOverlay'),
-      onboarding: $('onboardingOverlay')
-    };
-
-    function showOverlay(name) {
-      Object.values(overlays).forEach(el => el.classList.remove('show'));
-      if (overlays[name]) overlays[name].classList.add('show');
-    }
-
-    function hideOverlay(name) {
-      if (overlays[name]) overlays[name].classList.remove('show');
-    }
-
-    function renderAppState(appState = {}) {
-      const accepted = !!appState.acceptedAgreement;
-      const onboarded = !!appState.finishedOnboarding;
-      $('agreementState').textContent = accepted ? '已同意' : '未同意';
-      $('onboardingState').textContent = onboarded ? '已完成' : '未完成';
-      $('stateFilePath').textContent = appState.stateFilePath || '读取中';
-      $('readyBadge').textContent = accepted && onboarded ? '首次使用已完成' : '首次使用待完成';
-
-      if (!accepted) {
-        showOverlay('agreement');
-        return;
-      }
-      hideOverlay('agreement');
-      if (!onboarded) {
-        showOverlay('onboarding');
-        return;
-      }
-      hideOverlay('onboarding');
-    }
-
-    function render(status) {
-      $('lastInject').textContent = status.lastInject || '尚未注入';
-      const error = status.lastError || '无';
-      $('error').textContent = error;
-      $('errorWrap').style.display = error === '无' ? 'none' : 'block';
-      renderAppState(status.appState || {});
-      renderScanProgress(status.scan || {});
-    }
-
-    function formatElapsed(ms) {
-      const seconds = Math.max(0, Math.floor(Number(ms || 0) / 1000));
-      if (seconds < 60) return `已用时 ${seconds} 秒`;
-      return `已用时 ${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒`;
-    }
-
-    function renderScanProgress(scan = {}) {
-      const panel = $('scanProgress');
-      if (!panel) return;
-      const active = !!scan.active;
-      const visible = active || scan.status === 'completed' || scan.status === 'failed';
-      panel.hidden = !visible;
-      if (!visible) return;
-      const total = Number(scan.total || 0);
-      const current = Math.min(Number(scan.current || 0), total);
-      const percent = total > 0 ? Math.round((current / total) * 100) : 0;
-      const stateLabel = scan.status === 'completed' ? '扫描完成' : scan.status === 'failed' ? '扫描失败' : (scan.type ? `正在扫描 ${scan.type}` : '准备扫描');
-      $('scanProgressTitle').textContent = stateLabel;
-      $('scanProgressTime').textContent = formatElapsed(scan.elapsedMs);
-      $('scanProgressBar').style.width = `${percent}%`;
-      $('scanProgressStep').textContent = total > 0 ? `${current}/${total} · ${scan.label || '准备中'}` : (scan.label || '准备中');
-      $('scanProgressStage').textContent = scan.stage || '准备中';
-     $('scanProgressMessage').textContent = scan.message || (scan.status === 'completed' ? '新报告已写入，旧报告已被覆盖。' : '旧报告会在新报告完成后覆盖。');
-      $('scanProgressPath').textContent = scan.reportsDir || '等待扫描目录';
-      const disabled = active;
-      $('scanCustomize').disabled = disabled;
-      $('scanSettings').disabled = disabled;
-      $('collect').disabled = disabled;
-    }
-
-    function renderReportStatus(reportStatus) {
-      if (!reportStatus) return;
-      $('reportsDir').textContent = reportStatus.reportsDir || '读取中';
-      const byName = Object.fromEntries((reportStatus.files || []).map(file => [file.name, file]));
-      const definitions = [
-        { key: 'unknown-english-report.json', path: 'unknownReportPath', status: 'unknownReportStatus' },
-        { key: 'customize-report.json', path: 'customizeReportPath', status: 'customizeReportStatus', companion: 'customize-report.md' },
-        { key: 'settings-report.json', path: 'settingsReportPath', status: 'settingsReportStatus', companion: 'settings-report.md' }
-      ];
-      for (const definition of definitions) {
-        const file = byName[definition.key];
-        const companion = definition.companion ? byName[definition.companion] : null;
-        $(definition.path).textContent = file ? file.path : '尚未生成';
-        if (!file || !file.exists) {
-          $(definition.status).textContent = definition.companion ? '尚未生成 JSON / Markdown 报告' : '尚未生成';
-          continue;
-        }
-        const suffix = definition.companion ? `；Markdown ${companion && companion.exists ? '已生成' : '未生成'}` : '';
-        $(definition.status).textContent = `已生成 · ${file.modifiedAt || '时间未知'}${suffix}`;
-      }
-    }
-
-    async function init() {
-      const [config, status, reportStatus] = await Promise.all([
-        window.assistant.getConfig(),
-        window.assistant.getStatus(),
-        window.assistant.getReportStatus()
-      ]);
-      $('cursorPath').textContent = config.cursorPath || '未探测到 Cursor.exe，请点击“选择 Cursor.exe”手动指定';
-      $('workspacePath').textContent = config.workspacePath || '未指定，启动时不会自动打开项目工作区';
-      $('port').textContent = config.debugPort;
-      $('configFilePath').textContent = config.configFilePath || '读取中';
-      $('bundledConfigPath').textContent = config.bundledConfigPath || '读取中';
-      $('dataRoot').textContent = config.dataRoot || '读取中';
-      $('runtimeMode').textContent = config.isPortableRuntime ? '便携模式（数据跟随 exe）' : '安装模式（数据保存在用户目录）';
-      renderReportStatus(reportStatus);
-      render(status);
-    }
-
-    $('launch').addEventListener('click', () => window.assistant.launchCursor().catch(console.error));
-    $('inject').addEventListener('click', () => window.assistant.inject().catch(console.error));
-    $('collect').addEventListener('click', async () => {
-      try { await window.assistant.collectUnknownEnglish(); renderReportStatus(await window.assistant.getReportStatus()); }
-      catch (error) { console.error(error); }
-    });
-    $('scanCustomize').addEventListener('click', async () => {
-      try {
-        await window.assistant.scanCustomize();
-        renderReportStatus(await window.assistant.getReportStatus());
-      } catch (error) {
-        $('error').textContent = error.message || String(error);
-        $('errorWrap').style.display = 'block';
-      }
-    });
-    $('scanSettings').addEventListener('click', async () => {
-      try {
-        await window.assistant.scanSettings();
-        renderReportStatus(await window.assistant.getReportStatus());
-      } catch (error) {
-        $('error').textContent = error.message || String(error);
-        $('errorWrap').style.display = 'block';
-      }
-    });
-   $('openReportsDir').addEventListener('click', () => window.assistant.openReportsDir().catch(console.error));
-    $('scanProgressOpen').addEventListener('click', () => window.assistant.openReportsDir().catch(console.error));
-    $('chooseCursorPath').addEventListener('click', async () => {
-      const config = await window.assistant.chooseCursorPath();
-      $('cursorPath').textContent = config.cursorPath || '未探测到 Cursor.exe，请点击“选择 Cursor.exe”手动指定';
-      $('configFilePath').textContent = config.configFilePath || '读取中';
-      $('bundledConfigPath').textContent = config.bundledConfigPath || '读取中';
-      $('dataRoot').textContent = config.dataRoot || '读取中';
-      $('runtimeMode').textContent = config.isPortableRuntime ? '便携模式（数据跟随 exe）' : '安装模式（数据保存在用户目录）';
-    });
-    $('chooseWorkspacePath').addEventListener('click', async () => {
-      const config = await window.assistant.chooseWorkspacePath();
-      $('workspacePath').textContent = config.workspacePath || '未指定，启动时不会自动打开项目工作区';
-    });
-
-    $('openOnboarding').addEventListener('click', () => showOverlay('onboarding'));
-    $('openAgreement').addEventListener('click', () => showOverlay('agreement'));
-    $('resetOnboarding').addEventListener('click', async () => {
-      const state = await window.assistant.resetOnboarding();
-      renderAppState(state);
-      showOverlay('onboarding');
-    });
-
-    $('acceptAgreement').addEventListener('click', async () => {
-      const state = await window.assistant.acceptAgreement();
-      renderAppState(state);
-    });
-
-    $('completeOnboarding').addEventListener('click', async () => {
-      const state = await window.assistant.completeOnboarding();
-      renderAppState(state);
-    });
-
-    window.assistant.onStatus(render);
-    init();
-  </script>
+  <script src="renderer.js"></script>
 </body>
 </html>
